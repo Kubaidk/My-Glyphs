@@ -1,0 +1,28 @@
+package io.github.kubaidk.myglyphs.glyph.api
+
+import io.github.kubaidk.myglyphs.core.model.Animation
+import io.github.kubaidk.myglyphs.core.model.Frame
+import kotlinx.coroutines.flow.StateFlow
+
+/** Plays animations on a Glyph Matrix (real hardware or a fake). */
+interface GlyphRenderer {
+
+    val state: StateFlow<PlaybackState>
+
+    /**
+     * Plays [animation] and suspends until it ends: the last frame finished (non-looping),
+     * [stop] was called, another [play] replaced it, or the calling coroutine was cancelled.
+     */
+    suspend fun play(animation: Animation)
+
+    /** Stops the current playback, if any, and turns the matrix off. */
+    fun stop()
+}
+
+sealed interface PlaybackState {
+    data object Idle : PlaybackState
+
+    data class Playing(val frame: Frame, val frameIndex: Int) : PlaybackState
+
+    data class Error(val message: String) : PlaybackState
+}

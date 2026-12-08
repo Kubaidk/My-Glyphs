@@ -25,4 +25,10 @@ dependencyResolutionManagement {
 
 rootProject.name = "MyGlyphs"
 include(":app")
+include(":core:model")
+include(":core:data")
+include(":core:video")
+include(":glyph-api")
+include(":glyph-fake")
+include(":glyph-nothing")
  
