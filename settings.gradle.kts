@@ -1,4 +1,5 @@
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             content {
@@ -22,6 +23,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "My Glyphs"
+rootProject.name = "MyGlyphs"
 include(":app")
  
