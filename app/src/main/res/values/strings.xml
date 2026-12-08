@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">My Glyphs</string>
+
+    <!-- Phase 0 demo screen -->
+    <string name="demo_renderer">Renderer: %1$s</string>
+    <string name="demo_play">Play test animation</string>
+    <string name="demo_stop">Stop</string>
+    <string name="demo_status_idle">Matrix is off</string>
+    <string name="demo_status_playing">Playing…</string>
+    <string name="demo_status_error">Error: %1$s</string>
 </resources>

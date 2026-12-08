@@ -1,0 +1,45 @@
+package io.github.kubaidk.myglyphs.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import io.github.kubaidk.myglyphs.core.model.Frame
+import io.github.kubaidk.myglyphs.core.model.MATRIX_SIZE
+import io.github.kubaidk.myglyphs.demo.DemoAnimations
+
+/**
+ * Draws a 13×13 frame as round LEDs. [frame] = null shows the matrix switched off.
+ * The real circular LED mask is not known yet (Phase 1), so all cells are drawn.
+ */
+@Composable
+fun MatrixPreview(
+    frame: Frame?,
+    modifier: Modifier = Modifier,
+    ledColor: Color = Color.White,
+    offColor: Color = Color.DarkGray,
+) {
+    Canvas(modifier.aspectRatio(1f)) {
+        val cell = size.minDimension / MATRIX_SIZE
+        val radius = cell * 0.4f
+        for (y in 0 until MATRIX_SIZE) {
+            for (x in 0 until MATRIX_SIZE) {
+                val brightness = frame?.get(x, y) ?: 0
+                val center = Offset((x + 0.5f) * cell, (y + 0.5f) * cell)
+                drawCircle(offColor, radius, center)
+                if (brightness > 0) {
+                    drawCircle(ledColor.copy(alpha = brightness / 255f), radius, center)
+                }
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun MatrixPreviewPreview() {
+    MatrixPreview(frame = DemoAnimations.orbitingDot().frames[3])
+}

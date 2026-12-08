@@ -1,0 +1,5 @@
+<resources>
+    <!-- Overrides main: tells the two flavors apart on the launcher. -->
+    <string name="app_name">My Glyphs (fake)</string>
+    <string name="renderer_name">fake (on-screen only)</string>
+</resources>
