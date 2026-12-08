@@ -19,3 +19,6 @@ local.properties
 
 # Nothing Glyph Matrix SDK - licence forbids redistribution, see glyph-nothing/libs/README.md
 glyph-nothing/libs/*.aar
+
+# Local AI assistant instructions (not part of the project)
+CLAUDE.md
