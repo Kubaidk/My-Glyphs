@@ -1,0 +1,59 @@
+# Development plan
+
+Each phase ends with something I can run on the phone. Don't start the next phase until I confirm.
+
+## Phase 0 – Project skeleton
+- Gradle setup with version catalog, modules from CLAUDE.md, Hilt, Compose, build flavors
+  `nothing` / `fake`.
+- `.gitignore` (incl. `glyph-nothing/libs/*.aar`), `glyph-nothing/libs/README.md`, MIT LICENSE,
+  README stub with "unofficial" disclaimer.
+- GitHub Actions workflow: build `fakeDebug` + run unit tests (no SDK needed).
+- **Done when:** `fakeDebug` builds and runs in the emulator; CI config is valid.
+
+## Phase 1 – SDK spike (most important, de-risks everything)
+- Implement `:glyph-nothing` renderer: init/register/unInit lifecycle, `setAppMatrixFrame`.
+- Debug screen: show a static test pattern, play a test animation at selectable FPS
+  (e.g. 5/10/20/30), button to stop.
+- Test both rendering paths and record results (does it work, correct orientation/brightness,
+  FPS, CPU cost) in `docs/SDK_NOTES.md`:
+  a) raw `int[]` via `setAppMatrixFrame(int[])` (array size, pixel order, value meaning),
+  b) `Bitmap` -> `GlyphMatrixObject` -> `GlyphMatrixFrame.render()` -> `setAppMatrixFrame`.
+  **Prefer the Bitmap path if it works.**
+- Measure and write findings to `docs/SDK_NOTES.md`: real max FPS, what happens with the
+  screen off / app in background, interaction with toys and Nothing's own notification glyphs,
+  exact circular LED mask of the 13×13 grid.
+- **Done when:** test animation plays on my 4a Pro and SDK_NOTES.md is filled in.
+  If findings break assumptions in the plan, stop and discuss.
+
+## Phase 2 – Data model & library
+- `:core:model` + `:core:data`: Animation, Frame, Room storage, serialization (+ unit tests).
+- Library screen: list, preview (animated 13×13 Compose canvas with circular mask),
+  play on matrix, rename, delete, import/export file (share-able JSON).
+- A few built-in sample animations.
+
+## Phase 3 – Pixel editor
+- Draw/erase with brightness levels, frame timeline (add/duplicate/delete/reorder),
+  per-frame duration, onion skin, live preview on the matrix while editing, undo/redo.
+
+## Phase 4 – Video → animation
+- `:core:video`: pick video (Photo Picker), trim range, target FPS, position/zoom of the
+  circular crop, contrast / gamma / threshold / dithering options.
+- Live preview while tweaking, processing off the main thread with progress + cancel.
+- Unit tests for the image pipeline (downscale, tone mapping, dithering) on synthetic input.
+- Also support GIF input if it's cheap to add.
+
+## Phase 5 – Notification rules
+- `NotificationListenerService` + onboarding for the notification access permission.
+- Rules: app (package) → animation; optional filters (channel, keyword in title/text),
+  priority, repeat count, quiet hours. Rule matching as pure, unit-tested logic.
+- Decide (based on Phase 1 notes) whether playback needs a foreground service.
+
+## Phase 6 – Widgets & quick access
+- Glance widget: one or more animation buttons, tap = play on matrix.
+- Quick Settings tile (play favourite / stop).
+- Optional: app shortcuts.
+
+## Phase 7 – Polish & release
+- Settings (global brightness, default FPS, enable/disable rules), battery considerations.
+- README with GIFs from the real phone, setup guide (downloading the SDK), architecture
+  diagram, screenshots. Tag v1.0 and a GitHub release with APK.
