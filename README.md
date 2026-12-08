@@ -1,5 +1,7 @@
 # My Glyphs
 
+[![CI](https://github.com/Kubaidk/My-Glyphs/actions/workflows/ci.yml/badge.svg)](https://github.com/Kubaidk/My-Glyphs/actions/workflows/ci.yml)
+
 An unofficial Android app for the **Glyph Matrix on Nothing Phone (4a) Pro**: create your own
 animations (pixel editor, video-to-animation converter), map them to notifications and play
 them from home-screen widgets or a Quick Settings tile.
