@@ -5,4 +5,12 @@
          `nothing` flavor, because only that flavor depends on this module. -->
     <uses-permission android:name="com.nothing.ketchum.permission.ENABLE" />
 
+    <application>
+        <!-- Not in the SDK README, but used by Nothing's official example project
+             (value "test" for development). See docs/SDK_NOTES.md. -->
+        <meta-data
+            android:name="NothingKey"
+            android:value="test" />
+    </application>
+
 </manifest>
