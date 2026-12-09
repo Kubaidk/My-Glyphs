@@ -92,6 +92,22 @@ class RoomAnimationRepositoryTest {
         assertEquals(saved.createdAt, renamed.createdAt)
     }
 
+    @Test
+    fun `update replaces content, keeps creation time, unknown id returns null`() = runTest {
+        val saved = repository.add("Old", animation)
+        now = now.plusSeconds(30)
+        val changed = Animation(listOf(Frame.blank(100), Frame.blank(200)), loop = false)
+
+        val updated = repository.update(saved.id, " New ", changed)!!
+
+        assertEquals("New", updated.name)
+        assertEquals(changed, updated.animation)
+        assertEquals(saved.createdAt, updated.createdAt)
+        assertEquals(now, updated.updatedAt)
+        assertEquals(updated, repository.get(saved.id))
+        assertNull(repository.update("missing", "X", changed))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `blank rename is rejected`() = runTest {
         val saved = repository.add("Name", animation)

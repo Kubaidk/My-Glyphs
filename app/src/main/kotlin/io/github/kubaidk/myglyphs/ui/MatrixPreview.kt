@@ -9,12 +9,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.kubaidk.myglyphs.core.model.Frame
 import io.github.kubaidk.myglyphs.core.model.MATRIX_SIZE
+import io.github.kubaidk.myglyphs.core.model.MatrixMask
 import io.github.kubaidk.myglyphs.debug.TestFps
 import io.github.kubaidk.myglyphs.debug.TestPattern
 
 /**
  * Draws a 13×13 frame as round LEDs. [frame] = null shows the matrix switched off.
- * The real circular LED mask is not known yet (Phase 1), so all cells are drawn.
+ * Only cells of the (approximate, see [MatrixMask]) circular LED mask are drawn.
  */
 @Composable
 fun MatrixPreview(
@@ -28,6 +29,7 @@ fun MatrixPreview(
         val radius = cell * 0.4f
         for (y in 0 until MATRIX_SIZE) {
             for (x in 0 until MATRIX_SIZE) {
+                if (!MatrixMask.isLed(x, y)) continue
                 val brightness = frame?.get(x, y) ?: 0
                 val center = Offset((x + 0.5f) * cell, (y + 0.5f) * cell)
                 drawCircle(offColor, radius, center)

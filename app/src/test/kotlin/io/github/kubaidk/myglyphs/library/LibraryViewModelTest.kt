@@ -2,18 +2,14 @@ package io.github.kubaidk.myglyphs.library
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
-import io.github.kubaidk.myglyphs.core.data.AnimationRepository
 import io.github.kubaidk.myglyphs.core.data.file.AnimationFile
 import io.github.kubaidk.myglyphs.core.model.Animation
 import io.github.kubaidk.myglyphs.core.model.Frame
-import io.github.kubaidk.myglyphs.core.model.SavedAnimation
 import io.github.kubaidk.myglyphs.glyph.fake.FakeGlyphRenderer
+import io.github.kubaidk.myglyphs.testing.FakeAnimationRepository
 import java.io.IOException
-import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -29,26 +25,6 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryViewModelTest {
 
-    private class FakeRepository : AnimationRepository {
-        val items = MutableStateFlow<List<SavedAnimation>>(emptyList())
-        private var nextId = 0
-
-        override fun observeAll(): Flow<List<SavedAnimation>> = items
-        override suspend fun get(id: String) = items.value.find { it.id == id }
-        override suspend fun add(name: String, animation: Animation): SavedAnimation {
-            val saved = SavedAnimation("id-${++nextId}", name, animation, Instant.EPOCH, Instant.EPOCH)
-            items.value = listOf(saved) + items.value
-            return saved
-        }
-        override suspend fun rename(id: String, name: String): Boolean {
-            items.value = items.value.map { if (it.id == id) it.copy(name = name) else it }
-            return true
-        }
-        override suspend fun delete(id: String) {
-            items.value = items.value.filterNot { it.id == id }
-        }
-    }
-
     private class FakeDocuments : DocumentIo {
         val files = mutableMapOf<String, String>()
         override suspend fun readText(uri: String) = files[uri] ?: throw IOException("missing")
@@ -58,7 +34,7 @@ class LibraryViewModelTest {
     }
 
     private val looping = Animation(listOf(Frame.blank(100), Frame.blank(100)), loop = true)
-    private val repository = FakeRepository()
+    private val repository = FakeAnimationRepository()
     private val documents = FakeDocuments()
     private val renderer = FakeGlyphRenderer()
     private lateinit var viewModel: LibraryViewModel
