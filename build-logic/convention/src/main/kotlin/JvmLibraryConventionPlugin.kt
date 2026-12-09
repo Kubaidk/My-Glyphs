@@ -1,5 +1,6 @@
 import io.github.kubaidk.myglyphs.buildlogic.ProjectConfig
 import io.github.kubaidk.myglyphs.buildlogic.configureKotlinJvmTarget
+import io.github.kubaidk.myglyphs.buildlogic.configureTestTimeout
 import io.github.kubaidk.myglyphs.buildlogic.libs
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -16,6 +17,7 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
             targetCompatibility = ProjectConfig.JAVA_VERSION
         }
         configureKotlinJvmTarget()
+        configureTestTimeout()
         dependencies {
             "testImplementation"(libs.findLibrary("junit").get())
         }
