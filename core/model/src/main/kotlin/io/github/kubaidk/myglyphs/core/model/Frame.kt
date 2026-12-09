@@ -21,7 +21,9 @@ class Frame(pixels: IntArray, val durationMs: Long) {
             "Frame needs $MATRIX_CELLS pixels, got ${pixels.size}"
         }
         require(pixels.all { it in 0..255 }) { "Pixel brightness must be in 0..255" }
-        require(durationMs > 0) { "Frame duration must be positive, got $durationMs" }
+        require(durationMs in 1..MAX_DURATION_MS) {
+            "Frame duration must be in 1..$MAX_DURATION_MS ms, got $durationMs"
+        }
     }
 
     operator fun get(x: Int, y: Int): Int = pixels[y * MATRIX_SIZE + x]
@@ -36,6 +38,9 @@ class Frame(pixels: IntArray, val durationMs: Long) {
     override fun toString(): String = "Frame(durationMs=$durationMs)"
 
     companion object {
+        /** One hour; longer frames make no sense and would not fit storage formats. */
+        const val MAX_DURATION_MS: Long = 60 * 60 * 1000
+
         fun blank(durationMs: Long): Frame = Frame(IntArray(MATRIX_CELLS), durationMs)
     }
 }

@@ -1,0 +1,51 @@
+package io.github.kubaidk.myglyphs.core.data.db
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
+import io.github.kubaidk.myglyphs.core.data.SampleAnimations
+import java.time.Instant
+
+@Database(entities = [AnimationEntity::class], version = 1, exportSchema = true)
+internal abstract class MyGlyphsDatabase : RoomDatabase() {
+
+    abstract fun animationDao(): AnimationDao
+
+    companion object {
+        private const val NAME = "myglyphs.db"
+
+        fun create(context: Context): MyGlyphsDatabase =
+            Room.databaseBuilder(context, MyGlyphsDatabase::class.java, NAME)
+                .addCallback(SeedSamples)
+                .build()
+    }
+
+    /**
+     * Adds the built-in samples once, when the database file is created. Deleted samples are
+     * not added back on later app starts.
+     */
+    private object SeedSamples : Callback() {
+        override fun onCreate(db: SupportSQLiteDatabase) {
+            val now = Instant.now()
+            SampleAnimations.all(now).forEach { sample ->
+                val entity = sample.toEntity()
+                db.insert(
+                    "animations",
+                    SQLiteDatabase.CONFLICT_IGNORE,
+                    ContentValues().apply {
+                        put("id", entity.id)
+                        put("name", entity.name)
+                        put("loop", entity.loop)
+                        put("frames", entity.frames)
+                        put("created_at", entity.createdAtMillis)
+                        put("updated_at", entity.updatedAtMillis)
+                    },
+                )
+            }
+        }
+    }
+}
