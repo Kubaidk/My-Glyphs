@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dagger.hilt.android.AndroidEntryPoint
-import io.github.kubaidk.myglyphs.demo.DemoScreen
+import io.github.kubaidk.myglyphs.debug.SdkTestScreen
 import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
 
 @AndroidEntryPoint
@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MyGlyphsTheme {
-                DemoScreen()
+                SdkTestScreen()
             }
         }
     }

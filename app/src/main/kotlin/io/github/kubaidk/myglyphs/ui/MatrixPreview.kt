@@ -9,7 +9,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.kubaidk.myglyphs.core.model.Frame
 import io.github.kubaidk.myglyphs.core.model.MATRIX_SIZE
-import io.github.kubaidk.myglyphs.demo.DemoAnimations
+import io.github.kubaidk.myglyphs.debug.TestFps
+import io.github.kubaidk.myglyphs.debug.TestPattern
 
 /**
  * Draws a 13×13 frame as round LEDs. [frame] = null shows the matrix switched off.
@@ -41,5 +42,5 @@ fun MatrixPreview(
 @Preview
 @Composable
 private fun MatrixPreviewPreview() {
-    MatrixPreview(frame = DemoAnimations.orbitingDot().frames[3])
+    MatrixPreview(frame = TestPattern.ORIENTATION.build(TestFps.FPS_10).frames[0])
 }

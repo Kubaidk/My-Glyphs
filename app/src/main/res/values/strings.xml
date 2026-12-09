@@ -1,11 +1,30 @@
 <resources>
     <string name="app_name">My Glyphs</string>
 
-    <!-- Phase 0 demo screen -->
+    <!-- Playback status -->
     <string name="demo_renderer">Renderer: %1$s</string>
-    <string name="demo_play">Play test animation</string>
+    <string name="demo_play">Play</string>
     <string name="demo_stop">Stop</string>
     <string name="demo_status_idle">Matrix is off</string>
     <string name="demo_status_playing">Playing…</string>
     <string name="demo_status_error">Error: %1$s</string>
+
+    <!-- Phase 1 SDK test screen -->
+    <string name="sdk_test_title">Glyph Matrix SDK test</string>
+    <string name="sdk_test_stats">frames %1$d · %2$.1f fps · SDK call avg %3$.2f / max %4$.2f ms</string>
+    <string name="sdk_test_pattern">Pattern</string>
+    <string name="sdk_test_fps">FPS (animated patterns)</string>
+    <string name="sdk_test_fps_max">max</string>
+    <string name="sdk_test_render_mode">Render mode</string>
+    <string name="sdk_test_diagnostics">Run diagnostics</string>
+
+    <string name="pattern_orbit">Orbiting dot</string>
+    <string name="pattern_orientation">Orientation</string>
+    <string name="pattern_all_on">All on</string>
+    <string name="pattern_gradient">Gradient</string>
+    <string name="pattern_row_scan">Row scan</string>
+
+    <string name="render_mode_raw">int[] 0–255</string>
+    <string name="render_mode_raw_x16">int[] ×16</string>
+    <string name="render_mode_bitmap">Bitmap → Object</string>
 </resources>
