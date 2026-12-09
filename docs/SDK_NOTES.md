@@ -44,7 +44,10 @@ Tool: the `nothingDebug` build of the app opens the **Glyph Matrix SDK test** sc
 
 ### 2. Frame format (raw `int[]` via `setAppMatrixFrame`)
 Use patterns *Orientation*, *Gradient*, *Row scan* with render mode **int[] 0–255**.
-- [ ] Is anything shown at all with a 169-element array?
+- [x] Is anything shown at all with a 169-element array? **Yes** (2026-12-09, Phase 2 library
+      samples Heartbeat / Pulse / Spinner played with the default raw 0–255 mode: shapes are
+      shown correctly, heart upright with the tip at the bottom → row-major, y down, not
+      mirrored. Orientation pattern itself still to be checked.)
 - [ ] Orientation: is the "L" upright and not mirrored? (Expected: vertical bar on the left,
       foot at the bottom going right, single dot top right.)
 - [ ] Row scan: does it go top → bottom, one full row at a time?
