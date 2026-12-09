@@ -9,7 +9,7 @@
     <string name="library_title">Library</string>
     <string name="library_import">Import</string>
     <string name="library_sdk_test">SDK test</string>
-    <string name="library_empty">No animations yet. Import one from a file.</string>
+    <string name="library_empty">No animations yet. Create one with New or import a file.</string>
     <plurals name="library_item_info">
         <item quantity="one">%1$d frame · %2$.1f s</item>
         <item quantity="other">%1$d frames · %2$.1f s</item>
@@ -29,6 +29,39 @@
     <string name="import_error_unsupported_size">This animation is for a different matrix size</string>
     <string name="import_error_invalid">The animation in this file is damaged</string>
     <string name="import_error_read">The file could not be read</string>
+
+    <!-- Editor -->
+    <string name="library_new">New</string>
+    <string name="library_edit">Edit</string>
+    <string name="editor_new_title">New animation</string>
+    <string name="editor_close">Close</string>
+    <string name="editor_saved">Saved</string>
+    <string name="editor_not_found">This animation no longer exists.</string>
+    <string name="editor_discard_title">Discard changes?</string>
+    <string name="editor_discard_text">Your changes since the last save will be lost.</string>
+    <string name="editor_discard">Discard</string>
+    <string name="editor_keep_editing">Keep editing</string>
+    <string name="editor_brightness_percent">%1$d %%</string>
+    <string name="editor_eraser">Eraser</string>
+    <string name="editor_undo">Undo</string>
+    <string name="editor_redo">Redo</string>
+    <string name="editor_clear">Clear frame</string>
+    <string name="editor_fill">Fill frame</string>
+    <string name="editor_frame_position">Frame %1$d of %2$d</string>
+    <string name="editor_add_frame">Add</string>
+    <string name="editor_duplicate_frame">Duplicate</string>
+    <string name="editor_delete_frame">Delete</string>
+    <string name="editor_move_left">Move left</string>
+    <string name="editor_move_right">Move right</string>
+    <string name="editor_duration_ms">Duration (ms)</string>
+    <string name="editor_duration_invalid">1 to 3600000 ms</string>
+    <string name="editor_apply">Apply</string>
+    <string name="editor_apply_all">All frames</string>
+    <string name="editor_loop">Loop</string>
+    <string name="editor_onion_skin">Show previous frame (onion skin)</string>
+    <string name="editor_live_preview">Live preview on the Glyph Matrix</string>
+    <string name="editor_play_animation">Play animation on the matrix</string>
+    <string name="editor_stop_animation">Stop animation</string>
 
     <!-- Playback status -->
     <string name="demo_renderer">Renderer: %1$s</string>

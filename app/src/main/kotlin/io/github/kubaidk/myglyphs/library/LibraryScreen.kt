@@ -55,6 +55,7 @@ import java.time.Instant
 @Composable
 fun LibraryScreen(
     onOpenSdkTest: () -> Unit,
+    onOpenEditor: (id: String?) -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -84,6 +85,7 @@ fun LibraryScreen(
         snackbar = snackbar,
         onImport = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
         onOpenSdkTest = onOpenSdkTest,
+        onOpenEditor = onOpenEditor,
         onTogglePlay = viewModel::togglePlay,
         onRename = viewModel::rename,
         onDelete = viewModel::delete,
@@ -101,6 +103,7 @@ private fun LibraryContent(
     snackbar: SnackbarHostState,
     onImport: () -> Unit,
     onOpenSdkTest: () -> Unit,
+    onOpenEditor: (id: String?) -> Unit,
     onTogglePlay: (SavedAnimation) -> Unit,
     onRename: (id: String, name: String) -> Unit,
     onDelete: (id: String) -> Unit,
@@ -114,6 +117,7 @@ private fun LibraryContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.library_title)) },
                 actions = {
+                    TextButton(onClick = { onOpenEditor(null) }) { Text(stringResource(R.string.library_new)) }
                     TextButton(onClick = onImport) { Text(stringResource(R.string.library_import)) }
                     TextButton(onClick = onOpenSdkTest) { Text(stringResource(R.string.library_sdk_test)) }
                 },
@@ -146,6 +150,7 @@ private fun LibraryContent(
                             animation = animation,
                             isPlaying = animation.id == state.playingId,
                             onTogglePlay = { onTogglePlay(animation) },
+                            onEdit = { onOpenEditor(animation.id) },
                             onRename = { renaming = animation },
                             onExport = { onExport(animation) },
                             onDelete = { deleting = animation },
@@ -185,11 +190,12 @@ private fun AnimationCard(
     animation: SavedAnimation,
     isPlaying: Boolean,
     onTogglePlay: () -> Unit,
+    onEdit: () -> Unit,
     onRename: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -215,6 +221,10 @@ private fun AnimationCard(
                 var menuOpen by remember { mutableStateOf(false) }
                 TextButton(onClick = { menuOpen = true }) { Text(stringResource(R.string.library_more)) }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.library_edit)) },
+                        onClick = { menuOpen = false; onEdit() },
+                    )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.library_rename)) },
                         onClick = { menuOpen = false; onRename() },
@@ -283,7 +293,7 @@ private fun LibraryContentPreview() {
         LibraryContent(
             state = LibraryUiState(animations = samples, isLoading = false, playingId = samples[1].id),
             snackbar = remember { SnackbarHostState() },
-            onImport = {}, onOpenSdkTest = {}, onTogglePlay = {}, onRename = { _, _ -> },
+            onImport = {}, onOpenSdkTest = {}, onOpenEditor = {}, onTogglePlay = {}, onRename = { _, _ -> },
             onDelete = {}, onExport = {},
         )
     }
