@@ -1,6 +1,35 @@
 <resources>
     <string name="app_name">My Glyphs</string>
 
+    <!-- Common -->
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+
+    <!-- Library -->
+    <string name="library_title">Library</string>
+    <string name="library_import">Import</string>
+    <string name="library_sdk_test">SDK test</string>
+    <string name="library_empty">No animations yet. Import one from a file.</string>
+    <plurals name="library_item_info">
+        <item quantity="one">%1$d frame · %2$.1f s</item>
+        <item quantity="other">%1$d frames · %2$.1f s</item>
+    </plurals>
+    <string name="library_more">More</string>
+    <string name="library_rename">Rename</string>
+    <string name="library_name">Name</string>
+    <string name="library_export">Export</string>
+    <string name="library_delete">Delete</string>
+    <string name="library_delete_title">Delete animation?</string>
+    <string name="library_delete_text">"%1$s" will be removed from the library.</string>
+    <string name="library_imported">Imported "%1$s"</string>
+    <string name="library_exported">Exported "%1$s"</string>
+    <string name="library_export_failed">Export failed</string>
+    <string name="import_error_not_animation">This file is not a My Glyphs animation</string>
+    <string name="import_error_newer_version">This file needs a newer version of the app</string>
+    <string name="import_error_unsupported_size">This animation is for a different matrix size</string>
+    <string name="import_error_invalid">The animation in this file is damaged</string>
+    <string name="import_error_read">The file could not be read</string>
+
     <!-- Playback status -->
     <string name="demo_renderer">Renderer: %1$s</string>
     <string name="demo_play">Play</string>

@@ -42,6 +42,7 @@ val glyphSdk = rootProject.file("glyph-nothing/libs/glyph-matrix-sdk-2.0.aar")
 
 dependencies {
     implementation(project(":glyph-api"))
+    implementation(project(":core:data"))
     "fakeImplementation"(project(":glyph-fake"))
     "nothingImplementation"(project(":glyph-nothing"))
     // :glyph-nothing only compiles against the SDK; the app packages it into the APK.
@@ -53,6 +54,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
     testImplementation(project(":glyph-fake")) // for unit tests of every flavor
