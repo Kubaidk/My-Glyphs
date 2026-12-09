@@ -27,6 +27,14 @@ Tool: the `nothingDebug` build of the app opens the **Glyph Matrix SDK test** sc
   android:value="test"/>`; the README does not mention it. We declare it too
   (`glyph-nothing/src/main/AndroidManifest.xml`). Is it required? TBD.
 
+## Behaviour off-device (emulator)
+
+- `Common.getDeviceMatrixLength()` returns **0** and `Common.is25111p()` is `false`;
+  `Glyph.DEVICE_25111p_MATRIX_LENGTH` is 13. So the runtime length cannot be the only source
+  of the matrix size; we keep `MATRIX_SIZE = 13` for the (4a) Pro.
+- `init()` never calls back (no Glyph service): the renderer times out after 5 s and shows
+  "Glyph service did not connect"; the next play tries again. No crash.
+
 ## Checklist
 
 ### 1. Connection
