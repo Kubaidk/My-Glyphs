@@ -125,7 +125,15 @@ class NothingGlyphRenderer(context: Context) : FrameLoopRenderer() {
         return when (result) {
             Connection.Ready -> true
             is Connection.Failed -> false.also { reportError(result.reason) }
-            else -> false.also { reportError("Glyph service did not connect") }
+            else -> {
+                // Timed out (e.g. no Glyph service on an emulator). Mark it failed, so the
+                // next play() tries to connect again instead of waiting on "Connecting".
+                val reason = "Glyph service did not connect within ${CONNECT_TIMEOUT_MS / 1000} s"
+                connection.compareAndSet(Connection.Connecting, Connection.Failed(reason))
+                runCatching { manager.unInit() }
+                reportError(reason)
+                false
+            }
         }
     }
 
