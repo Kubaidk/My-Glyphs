@@ -39,6 +39,10 @@ abstract class FrameLoopRenderer(
     private val lock = Any()
     private var currentJob: Job? = null
     private var generation = 0L
+    /** Whether the newest request was stop() rather than play(); guarded by [lock]. */
+    private var stopRequested = false
+    /** A replaced animation left its last frame on the matrix; guarded by [lock]. */
+    private var frameLeftOn = false
     private val playMutex = Mutex()
 
     /** Shows one frame on the matrix. */
@@ -64,18 +68,22 @@ abstract class FrameLoopRenderer(
         // happened while it waited for the previous animation to clean up.
         val myGeneration = synchronized(lock) {
             currentJob?.cancel()
+            stopRequested = false
             ++generation
         }
-        // Wait (mutex) until the cancelled animation has cleaned up, so its clear() can never
-        // blank a frame of the new animation.
+        // Wait (mutex) until the cancelled animation has finished, so two loops never send
+        // frames at the same time.
         playMutex.withLock {
             coroutineScope {
-                val job = launch(start = CoroutineStart.LAZY) { runLoop(animation) }
+                val job = launch(start = CoroutineStart.LAZY) { runLoop(animation, myGeneration) }
                 val isCurrent = synchronized(lock) {
                     (generation == myGeneration).also { if (it) currentJob = job }
                 }
                 if (!isCurrent) {
                     job.cancel() // superseded by a newer play() or a stop()
+                    // A replaced animation leaves its last frame on (see runLoop); if a stop()
+                    // came after it, nobody else will turn the matrix off.
+                    if (synchronized(lock) { stopRequested && frameLeftOn }) finish(PlaybackState.Idle)
                     return@coroutineScope
                 }
                 try {
@@ -92,11 +100,12 @@ abstract class FrameLoopRenderer(
     override fun stop() {
         synchronized(lock) {
             generation++
+            stopRequested = true
             currentJob?.cancel()
         }
     }
 
-    private suspend fun runLoop(animation: Animation) {
+    private suspend fun runLoop(animation: Animation, myGeneration: Long) {
         val timing = TimingCollector()
         _stats.value = RenderStats()
         var nextFrameAt = nanoClock()
@@ -122,7 +131,13 @@ abstract class FrameLoopRenderer(
             } while (animation.loop)
             finish(PlaybackState.Idle)
         } catch (e: CancellationException) {
-            finish(PlaybackState.Idle)
+            // Replaced by a newer play(): keep the last frame on, the next animation overwrites
+            // it. Turning the matrix off in between would make it flicker, e.g. on every
+            // stroke in the editor's live preview. stop() or a cancelled caller turn it off.
+            val replaced = synchronized(lock) {
+                (generation != myGeneration && !stopRequested).also { if (it) frameLeftOn = true }
+            }
+            if (!replaced) finish(PlaybackState.Idle)
             throw e
         } catch (e: Exception) {
             finish(PlaybackState.Error(e.message ?: e::class.simpleName.orEmpty()))
@@ -130,6 +145,7 @@ abstract class FrameLoopRenderer(
     }
 
     private fun finish(newState: PlaybackState) {
+        synchronized(lock) { frameLeftOn = false }
         runCatching { clear() }
         _state.value = newState
     }

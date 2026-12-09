@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import io.github.kubaidk.myglyphs.core.model.Animation
 import io.github.kubaidk.myglyphs.core.model.Frame
 import io.github.kubaidk.myglyphs.core.model.MATRIX_CELLS
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -35,7 +36,6 @@ class FrameLoopRendererTest {
     ) : FrameLoopRenderer(clock::nanos) {
         val rendered = mutableListOf<Frame>()
         var clearCount = 0
-        var onClear: () -> Unit = {}
 
         override fun renderFrame(frame: Frame) {
             if (rendered.size == failOnFrame) error("device disconnected")
@@ -46,7 +46,6 @@ class FrameLoopRendererTest {
 
         override fun clear() {
             clearCount++
-            onClear()
         }
     }
 
@@ -111,18 +110,34 @@ class FrameLoopRendererTest {
         assertTrue(second.isCompleted)
         assertEquals(listOf(a, b), renderer.rendered)
         assertEquals(PlaybackState.Idle, renderer.state.value)
+        assertEquals("matrix is not turned off between the two", 1, renderer.clearCount)
     }
 
     @Test
-    fun `stop while a new play waits for the old one to clean up cancels both`() = runTest {
+    fun `cancelling the caller of play turns the matrix off`() = runTest {
+        val renderer = RecordingRenderer(testClock())
+        val job = launch { renderer.play(Animation(listOf(a), loop = true)) }
+        runCurrent()
+
+        job.cancel()
+        runCurrent()
+
+        assertEquals(1, renderer.clearCount)
+        assertEquals(PlaybackState.Idle, renderer.state.value)
+    }
+
+    @Test
+    fun `stop while a new play waits for the old one to finish cancels both`() = runTest {
         val renderer = RecordingRenderer(testClock())
         val first = launch { renderer.play(Animation(listOf(a), loop = true)) }
         runCurrent()
 
-        // The user presses Stop exactly while the old animation is cleaning up and the new
-        // one is waiting for its turn.
-        renderer.onClear = { renderer.onClear = {}; renderer.stop() }
-        val second = launch { renderer.play(Animation(listOf(b), loop = true)) }
+        // The new play starts (and waits for the old loop to end), then the user presses Stop
+        // before the new animation got its turn.
+        val second = launch(start = CoroutineStart.UNDISPATCHED) {
+            renderer.play(Animation(listOf(b), loop = true))
+        }
+        renderer.stop()
         advanceTimeBy(10_000)
         runCurrent()
 
@@ -130,6 +145,7 @@ class FrameLoopRendererTest {
         assertTrue(second.isCompleted)
         assertEquals(listOf(a), renderer.rendered) // b never started
         assertEquals(PlaybackState.Idle, renderer.state.value)
+        assertEquals("the left-over frame of a is turned off", 1, renderer.clearCount)
     }
 
     @Test
