@@ -3,6 +3,7 @@ package io.github.kubaidk.myglyphs.core.data.db
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -10,10 +11,21 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.kubaidk.myglyphs.core.data.SampleAnimations
 import java.time.Instant
 
-@Database(entities = [AnimationEntity::class], version = 1, exportSchema = true)
+/**
+ * Version history (schemas in core/data/schemas, keep every version committed):
+ * 1 – animations; 2 – notification rules (added table, automatic migration).
+ */
+@Database(
+    entities = [AnimationEntity::class, RuleEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 internal abstract class MyGlyphsDatabase : RoomDatabase() {
 
     abstract fun animationDao(): AnimationDao
+
+    abstract fun ruleDao(): RuleDao
 
     companion object {
         private const val NAME = "myglyphs.db"

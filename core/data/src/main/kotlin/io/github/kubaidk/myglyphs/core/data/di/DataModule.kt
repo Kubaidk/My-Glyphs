@@ -8,6 +8,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.kubaidk.myglyphs.core.data.AnimationRepository
 import io.github.kubaidk.myglyphs.core.data.RoomAnimationRepository
+import io.github.kubaidk.myglyphs.core.data.RoomRuleRepository
+import io.github.kubaidk.myglyphs.core.data.RuleRepository
 import io.github.kubaidk.myglyphs.core.data.db.MyGlyphsDatabase
 import java.time.Clock
 import javax.inject.Singleton
@@ -17,11 +19,20 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DataModule {
 
+    // One database instance for all repositories (several instances of the same file would
+    // not see each other's changes in their Flows).
     @Provides
     @Singleton
-    fun provideAnimationRepository(@ApplicationContext context: Context): AnimationRepository =
-        RoomAnimationRepository(
-            dao = MyGlyphsDatabase.create(context).animationDao(),
-            clock = Clock.systemUTC(),
-        )
+    internal fun provideDatabase(@ApplicationContext context: Context): MyGlyphsDatabase =
+        MyGlyphsDatabase.create(context)
+
+    @Provides
+    @Singleton
+    internal fun provideAnimationRepository(database: MyGlyphsDatabase): AnimationRepository =
+        RoomAnimationRepository(dao = database.animationDao(), clock = Clock.systemUTC())
+
+    @Provides
+    @Singleton
+    internal fun provideRuleRepository(database: MyGlyphsDatabase): RuleRepository =
+        RoomRuleRepository(database.ruleDao())
 }
