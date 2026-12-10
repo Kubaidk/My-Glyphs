@@ -41,6 +41,7 @@ jobs:
           :glyph-api:test
           :glyph-fake:test
           :core:data:testDebugUnitTest
+          :core:video:testDebugUnitTest
           lintFakeDebug
           :core:data:lintDebug
           :core:video:lintDebug
