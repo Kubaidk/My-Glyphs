@@ -7,10 +7,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
 import io.github.kubaidk.myglyphs.debug.SdkTestScreen
 import io.github.kubaidk.myglyphs.editor.EditorScreen
 import io.github.kubaidk.myglyphs.editor.EditorViewModel
 import io.github.kubaidk.myglyphs.library.LibraryScreen
+import io.github.kubaidk.myglyphs.quick.DeepLinks
 import io.github.kubaidk.myglyphs.rules.RuleEditScreen
 import io.github.kubaidk.myglyphs.rules.RuleEditViewModel
 import io.github.kubaidk.myglyphs.rules.RulesScreen
@@ -46,7 +48,7 @@ fun MyGlyphsNavHost() {
                 onOpenRules = { navController.navigate(Routes.RULES) },
             )
         }
-        composable(Routes.RULES) {
+        composable(Routes.RULES, deepLinks = listOf(navDeepLink { uriPattern = DeepLinks.RULES })) {
             RulesScreen(
                 onBack = { navController.popBackStack() },
                 onOpenRule = { id -> navController.navigate(Routes.ruleEdit(id)) },
@@ -76,6 +78,7 @@ fun MyGlyphsNavHost() {
                     defaultValue = null
                 },
             ),
+            deepLinks = listOf(navDeepLink { uriPattern = DeepLinks.NEW_ANIMATION }),
         ) {
             EditorScreen(onClose = { navController.popBackStack() })
         }

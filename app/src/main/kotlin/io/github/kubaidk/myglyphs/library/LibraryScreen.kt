@@ -100,6 +100,7 @@ fun LibraryScreen(
         onTogglePlay = viewModel::togglePlay,
         onRename = viewModel::rename,
         onDelete = viewModel::delete,
+        onSetFavorite = viewModel::setFavorite,
         onExport = { animation ->
             pendingExportId = animation.id
             exportLauncher.launch(AnimationFile.suggestedFileName(animation.name))
@@ -121,6 +122,7 @@ private fun LibraryContent(
     onRename: (id: String, name: String) -> Unit,
     onDelete: (id: String) -> Unit,
     onExport: (SavedAnimation) -> Unit,
+    onSetFavorite: (id: String, favorite: Boolean) -> Unit,
 ) {
     var renaming by remember { mutableStateOf<SavedAnimation?>(null) }
     var deleting by remember { mutableStateOf<SavedAnimation?>(null) }
@@ -179,6 +181,8 @@ private fun LibraryContent(
                         AnimationCard(
                             animation = animation,
                             isPlaying = animation.id == state.playingId,
+                            isFavorite = animation.id in state.favoriteIds,
+                            onSetFavorite = { onSetFavorite(animation.id, it) },
                             onTogglePlay = { onTogglePlay(animation) },
                             onEdit = { onOpenEditor(animation.id) },
                             onRename = { renaming = animation },
@@ -219,6 +223,8 @@ private fun LibraryContent(
 private fun AnimationCard(
     animation: SavedAnimation,
     isPlaying: Boolean,
+    isFavorite: Boolean,
+    onSetFavorite: (Boolean) -> Unit,
     onTogglePlay: () -> Unit,
     onEdit: () -> Unit,
     onRename: () -> Unit,
@@ -233,7 +239,10 @@ private fun AnimationCard(
         ) {
             AnimatedMatrixPreview(animation.animation, Modifier.size(72.dp))
             Column(Modifier.weight(1f)) {
-                Text(animation.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (isFavorite) stringResource(R.string.library_favorite_name, animation.name) else animation.name,
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Text(
                     pluralStringResource(
                         R.plurals.library_item_info,
@@ -254,6 +263,16 @@ private fun AnimationCard(
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.library_edit)) },
                         onClick = { menuOpen = false; onEdit() },
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(
+                                    if (isFavorite) R.string.library_unfavorite else R.string.library_favorite,
+                                ),
+                            )
+                        },
+                        onClick = { menuOpen = false; onSetFavorite(!isFavorite) },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.library_rename)) },
@@ -324,7 +343,7 @@ private fun LibraryContentPreview() {
             state = LibraryUiState(animations = samples, isLoading = false, playingId = samples[1].id),
             snackbar = remember { SnackbarHostState() },
             onImport = {}, onOpenSdkTest = {}, onOpenRules = {}, onOpenEditor = {}, onPickVideo = {}, onTogglePlay = {}, onRename = { _, _ -> },
-            onDelete = {}, onExport = {},
+            onDelete = {}, onExport = {}, onSetFavorite = { _, _ -> },
         )
     }
 }

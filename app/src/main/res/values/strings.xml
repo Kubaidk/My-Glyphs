@@ -174,6 +174,19 @@
     <string name="rule_edit_enabled">Rule enabled</string>
     <string name="rule_edit_delete">Delete rule</string>
     <string name="rule_edit_delete_title">Delete this rule?</string>
+    <!-- Favourites, widget, tile, shortcuts -->
+    <string name="library_favorite">Add to favourites</string>
+    <string name="library_unfavorite">Remove from favourites</string>
+    <string name="library_favorite_name">★ %1$s</string>
+    <string name="widget_name">My Glyphs favourites</string>
+    <string name="widget_description">Play your favourite animations on the Glyph Matrix</string>
+    <string name="widget_title">Glyph favourites</string>
+    <string name="widget_empty">No favourites yet. In the app, open an animation\'s menu and add it to favourites.</string>
+    <string name="tile_label">Glyph favourite</string>
+    <string name="tile_playing">Playing, tap to stop</string>
+    <string name="tile_no_favorite">No favourite set</string>
+    <string name="shortcut_new_animation">New animation</string>
+    <string name="shortcut_rules">Notification rules</string>
     <string name="rule_edit_recent">Recent notifications</string>
     <string name="rule_edit_all_apps">All apps</string>
 </resources>

@@ -7,6 +7,7 @@ import io.github.kubaidk.myglyphs.core.model.Animation
 import io.github.kubaidk.myglyphs.core.model.Frame
 import io.github.kubaidk.myglyphs.glyph.fake.FakeGlyphRenderer
 import io.github.kubaidk.myglyphs.testing.FakeAnimationRepository
+import io.github.kubaidk.myglyphs.testing.FakeFavoritesRepository
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,12 +38,13 @@ class LibraryViewModelTest {
     private val repository = FakeAnimationRepository()
     private val documents = FakeDocuments()
     private val renderer = FakeGlyphRenderer()
+    private val favorites = FakeFavoritesRepository()
     private lateinit var viewModel: LibraryViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = LibraryViewModel(repository, renderer, documents)
+        viewModel = LibraryViewModel(repository, renderer, documents, favorites)
     }
 
     @After
@@ -106,6 +108,21 @@ class LibraryViewModelTest {
             assertNull(state.playingId)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `favourites are marked and removed again when the animation is deleted`() = runVmTest {
+        val saved = repository.add("Wave", looping)
+        viewModel.uiState.test {
+            awaitState { !it.isLoading }
+            viewModel.setFavorite(saved.id, true)
+            awaitState { saved.id in it.favoriteIds }
+
+            viewModel.delete(saved.id)
+            awaitState { it.animations.isEmpty() && it.favoriteIds.isEmpty() }
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(emptyList<String>(), favorites.ids.value)
     }
 
     @Test

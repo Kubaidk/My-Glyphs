@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.kubaidk.myglyphs.core.data.AnimationRepository
+import io.github.kubaidk.myglyphs.core.data.FavoritesRepository
 import io.github.kubaidk.myglyphs.core.data.file.AnimationFile
 import io.github.kubaidk.myglyphs.core.data.file.AnimationFileException
 import io.github.kubaidk.myglyphs.core.model.SavedAnimation
@@ -27,6 +28,8 @@ data class LibraryUiState(
     /** Animation currently shown on the Glyph Matrix, if it was started from the library. */
     val playingId: String? = null,
     val playbackError: String? = null,
+    /** Shown on the widget and played by the Quick Settings tile. */
+    val favoriteIds: Set<String> = emptySet(),
 )
 
 /** One-off events shown as a snackbar. */
@@ -44,6 +47,7 @@ class LibraryViewModel @Inject constructor(
     private val repository: AnimationRepository,
     private val renderer: GlyphRenderer,
     private val documents: DocumentIo,
+    private val favorites: FavoritesRepository,
 ) : ViewModel() {
 
     private val requestedId = MutableStateFlow<String?>(null)
@@ -54,12 +58,14 @@ class LibraryViewModel @Inject constructor(
         repository.observeAll(),
         requestedId,
         renderer.state,
-    ) { animations, requested, playback ->
+        favorites.observe(),
+    ) { animations, requested, playback, favoriteIds ->
         LibraryUiState(
             animations = animations,
             isLoading = false,
             playingId = requested.takeIf { playback is PlaybackState.Playing },
             playbackError = (playback as? PlaybackState.Error)?.message,
+            favoriteIds = favoriteIds.toSet(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 
@@ -85,9 +91,16 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch { repository.rename(id, name.take(SavedAnimation.MAX_NAME_LENGTH)) }
     }
 
+    fun setFavorite(id: String, favorite: Boolean) {
+        viewModelScope.launch { favorites.setFavorite(id, favorite) }
+    }
+
     fun delete(id: String) {
         if (uiState.value.playingId == id) renderer.stop()
-        viewModelScope.launch { repository.delete(id) }
+        viewModelScope.launch {
+            repository.delete(id)
+            favorites.setFavorite(id, false)
+        }
     }
 
     fun import(uri: String) {
