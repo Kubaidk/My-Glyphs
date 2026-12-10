@@ -110,7 +110,11 @@ class NothingGlyphRenderer(context: Context) : FrameLoopRenderer() {
     }
 
     override suspend fun play(animation: Animation) {
-        if (!awaitConnection()) return
+        if (!awaitConnection()) {
+            Log.w(TAG, "play skipped, not connected: ${connection.value}")
+            return
+        }
+        Log.d(TAG, "play ${animation.frames.size} frame(s), loop=${animation.loop}, mode=$mode")
         withContext(sdkDispatcher) {
             bitmapCache.clear()
             super.play(animation)
@@ -143,11 +147,27 @@ class NothingGlyphRenderer(context: Context) : FrameLoopRenderer() {
             RenderMode.RAW_X16 -> frame.toIntArray().also { a -> a.indices.forEach { a[it] *= 16 } }
             RenderMode.BITMAP -> bitmapCache.getOrPut(frame) { renderViaBitmap(frame.toBitmap()) }
         }
-        manager.setAppMatrixFrame(data)
+        sdkCall("setAppMatrixFrame") { manager.setAppMatrixFrame(data) }
     }
 
     override fun clear() {
-        manager.closeAppMatrix()
+        sdkCall("closeAppMatrix") { manager.closeAppMatrix() }
+    }
+
+    /**
+     * A failing SDK call usually means the Glyph service died or was restarted (it can happen
+     * while the app sits in the background). The connection is then dropped, so the next
+     * play() binds again instead of failing forever on a stale "Ready" connection.
+     */
+    private inline fun sdkCall(name: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Exception) {
+            Log.e(TAG, "$name failed, reconnecting on next play", e)
+            connection.value = Connection.Failed("$name failed: ${e.message ?: e::class.simpleName}")
+            runCatching { manager.unInit() }
+            throw e
+        }
     }
 
     private fun renderViaBitmap(bitmap: Bitmap): IntArray {
