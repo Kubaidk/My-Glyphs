@@ -6,7 +6,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.preferencesDataStoreFile
 import io.github.kubaidk.myglyphs.core.data.AnimationRepository
+import io.github.kubaidk.myglyphs.core.data.DataStoreFavoritesRepository
+import io.github.kubaidk.myglyphs.core.data.FavoritesRepository
 import io.github.kubaidk.myglyphs.core.data.RoomAnimationRepository
 import io.github.kubaidk.myglyphs.core.data.RoomRuleRepository
 import io.github.kubaidk.myglyphs.core.data.RuleRepository
@@ -30,6 +34,13 @@ object DataModule {
     @Singleton
     internal fun provideAnimationRepository(database: MyGlyphsDatabase): AnimationRepository =
         RoomAnimationRepository(dao = database.animationDao(), clock = Clock.systemUTC())
+
+    @Provides
+    @Singleton
+    internal fun provideFavoritesRepository(@ApplicationContext context: Context): FavoritesRepository =
+        DataStoreFavoritesRepository(
+            PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("preferences") },
+        )
 
     @Provides
     @Singleton
