@@ -1,0 +1,202 @@
+package io.github.kubaidk.myglyphs.rules
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.kubaidk.myglyphs.core.data.AnimationRepository
+import io.github.kubaidk.myglyphs.core.data.RuleRepository
+import io.github.kubaidk.myglyphs.core.model.NotificationRule
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** The editable fields of a rule; text fields as typed, converted on save. */
+data class RuleForm(
+    val packageName: String = "",
+    val appLabel: String = "",
+    val channelId: String = "",
+    val keyword: String = "",
+    val animationId: String? = null,
+    val priority: Int = 0,
+    val repeatCount: Int = 1,
+    val quietHours: Boolean = false,
+    val quietStartMinute: Int = DEFAULT_QUIET_START,
+    val quietEndMinute: Int = DEFAULT_QUIET_END,
+    val enabled: Boolean = true,
+) {
+    companion object {
+        const val DEFAULT_QUIET_START = 22 * 60
+        const val DEFAULT_QUIET_END = 7 * 60
+    }
+}
+
+data class AnimationChoice(val id: String, val name: String)
+
+/** An app + channel that recently notified, offered as a quick pick (fills in the channel). */
+data class RecentChoice(val packageName: String, val label: String, val channelId: String?)
+
+data class RuleEditUiState(
+    val isLoading: Boolean = true,
+    val isNew: Boolean = true,
+    val form: RuleForm = RuleForm(),
+    val animations: List<AnimationChoice> = emptyList(),
+    val recentSources: List<RecentChoice> = emptyList(),
+    /** Launcher apps, loaded when the app picker is opened. */
+    val apps: List<AppEntry>? = null,
+) {
+    val canSave: Boolean
+        get() = !isLoading && form.packageName.isNotBlank() && animations.any { it.id == form.animationId }
+}
+
+sealed interface RuleEditEvent {
+    data object Closed : RuleEditEvent
+}
+
+@HiltViewModel
+class RuleEditViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val rules: RuleRepository,
+    animations: AnimationRepository,
+    recent: RecentNotifications,
+    private val appCatalog: AppCatalog,
+) : ViewModel() {
+
+    private val ruleId: String? = savedStateHandle[ARG_ID]
+    private val _form = MutableStateFlow(RuleForm())
+
+    /**
+     * The form on its own, updated synchronously: text fields must read their value from here.
+     * Going through [uiState] (combine on another thread) lets typed characters arrive late,
+     * and the text field then drops or reorders them.
+     */
+    val form: StateFlow<RuleForm> = _form.asStateFlow()
+    private val loaded = MutableStateFlow(false)
+    private val apps = MutableStateFlow<List<AppEntry>?>(null)
+    private val _events = Channel<RuleEditEvent>(Channel.BUFFERED)
+    val events: Flow<RuleEditEvent> = _events.receiveAsFlow()
+
+    // App labels come from PackageManager, so they are resolved off the main thread.
+    private val recentChoices = recent.sources
+        .map { list -> list.map { RecentChoice(it.packageName, appCatalog.label(it.packageName), it.channelId) } }
+        .flowOn(Dispatchers.Default)
+
+    val uiState: StateFlow<RuleEditUiState> = combine(
+        _form,
+        loaded,
+        animations.observeAll(),
+        recentChoices,
+        apps,
+    ) { form, loaded, animationList, recentList, appList ->
+        RuleEditUiState(
+            isLoading = !loaded,
+            isNew = ruleId == null,
+            form = form,
+            animations = animationList.map { AnimationChoice(it.id, it.name) },
+            recentSources = recentList,
+            apps = appList,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RuleEditUiState())
+
+    init {
+        viewModelScope.launch {
+            val rule = ruleId?.let { rules.get(it) }
+            if (rule != null) {
+                _form.value = RuleForm(
+                    packageName = rule.packageName,
+                    appLabel = labelOf(rule.packageName),
+                    channelId = rule.channelId.orEmpty(),
+                    keyword = rule.keyword.orEmpty(),
+                    animationId = rule.animationId,
+                    priority = rule.priority,
+                    repeatCount = rule.repeatCount,
+                    quietHours = rule.hasQuietHours,
+                    quietStartMinute = rule.quietStartMinute ?: RuleForm.DEFAULT_QUIET_START,
+                    quietEndMinute = rule.quietEndMinute ?: RuleForm.DEFAULT_QUIET_END,
+                    enabled = rule.enabled,
+                )
+            }
+            loaded.value = true
+        }
+    }
+
+    fun loadApps() {
+        if (apps.value != null) return
+        viewModelScope.launch {
+            apps.value = withContext(Dispatchers.Default) { appCatalog.launcherApps() }
+        }
+    }
+
+    /** [channelId] = null keeps the channel field unless the app changes. */
+    fun selectApp(packageName: String, channelId: String? = null) {
+        viewModelScope.launch {
+            val label = labelOf(packageName)
+            _form.update {
+                val channel = channelId ?: if (it.packageName == packageName) it.channelId else ""
+                it.copy(packageName = packageName, appLabel = label, channelId = channel)
+            }
+        }
+    }
+
+    fun update(transform: (RuleForm) -> RuleForm) {
+        _form.update { current ->
+            transform(current).let {
+                it.copy(
+                    priority = it.priority.coerceIn(NotificationRule.MIN_PRIORITY, NotificationRule.MAX_PRIORITY),
+                    repeatCount = it.repeatCount.coerceIn(1, NotificationRule.MAX_REPEAT),
+                )
+            }
+        }
+    }
+
+    fun save() {
+        // The latest form, not uiState.form, which may be a step behind the last keystroke.
+        val state = uiState.value.copy(form = _form.value)
+        if (!state.canSave) return
+        val f = state.form
+        val rule = NotificationRule(
+            id = ruleId ?: RuleRepository.newId(),
+            packageName = f.packageName.trim(),
+            animationId = checkNotNull(f.animationId),
+            channelId = f.channelId.trim().ifEmpty { null },
+            keyword = f.keyword.trim().ifEmpty { null },
+            priority = f.priority,
+            repeatCount = f.repeatCount,
+            quietStartMinute = f.quietStartMinute.takeIf { f.quietHours },
+            quietEndMinute = f.quietEndMinute.takeIf { f.quietHours },
+            enabled = f.enabled,
+        )
+        viewModelScope.launch {
+            rules.save(rule)
+            _events.send(RuleEditEvent.Closed)
+        }
+    }
+
+    fun delete() {
+        val id = ruleId ?: return
+        viewModelScope.launch {
+            rules.delete(id)
+            _events.send(RuleEditEvent.Closed)
+        }
+    }
+
+    private suspend fun labelOf(packageName: String) =
+        withContext(Dispatchers.Default) { appCatalog.label(packageName) }
+
+    companion object {
+        const val ARG_ID = "id"
+    }
+}

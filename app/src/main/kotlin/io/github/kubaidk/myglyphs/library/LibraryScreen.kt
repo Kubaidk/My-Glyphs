@@ -58,6 +58,7 @@ fun LibraryScreen(
     onOpenSdkTest: () -> Unit,
     onOpenEditor: (id: String?) -> Unit,
     onOpenVideo: (uri: String) -> Unit,
+    onOpenRules: () -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -91,6 +92,7 @@ fun LibraryScreen(
         snackbar = snackbar,
         onImport = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
         onOpenSdkTest = onOpenSdkTest,
+        onOpenRules = onOpenRules,
         onOpenEditor = onOpenEditor,
         onPickVideo = {
             videoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
@@ -112,6 +114,7 @@ private fun LibraryContent(
     snackbar: SnackbarHostState,
     onImport: () -> Unit,
     onOpenSdkTest: () -> Unit,
+    onOpenRules: () -> Unit,
     onOpenEditor: (id: String?) -> Unit,
     onPickVideo: () -> Unit,
     onTogglePlay: (SavedAnimation) -> Unit,
@@ -133,6 +136,10 @@ private fun LibraryContent(
                         var menuOpen by remember { mutableStateOf(false) }
                         TextButton(onClick = { menuOpen = true }) { Text(stringResource(R.string.library_more)) }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.library_rules)) },
+                                onClick = { menuOpen = false; onOpenRules() },
+                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.library_import)) },
                                 onClick = { menuOpen = false; onImport() },
@@ -316,7 +323,7 @@ private fun LibraryContentPreview() {
         LibraryContent(
             state = LibraryUiState(animations = samples, isLoading = false, playingId = samples[1].id),
             snackbar = remember { SnackbarHostState() },
-            onImport = {}, onOpenSdkTest = {}, onOpenEditor = {}, onPickVideo = {}, onTogglePlay = {}, onRename = { _, _ -> },
+            onImport = {}, onOpenSdkTest = {}, onOpenRules = {}, onOpenEditor = {}, onPickVideo = {}, onTogglePlay = {}, onRename = { _, _ -> },
             onDelete = {}, onExport = {},
         )
     }

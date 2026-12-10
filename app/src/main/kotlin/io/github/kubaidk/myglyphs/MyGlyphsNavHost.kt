@@ -11,6 +11,9 @@ import io.github.kubaidk.myglyphs.debug.SdkTestScreen
 import io.github.kubaidk.myglyphs.editor.EditorScreen
 import io.github.kubaidk.myglyphs.editor.EditorViewModel
 import io.github.kubaidk.myglyphs.library.LibraryScreen
+import io.github.kubaidk.myglyphs.rules.RuleEditScreen
+import io.github.kubaidk.myglyphs.rules.RuleEditViewModel
+import io.github.kubaidk.myglyphs.rules.RulesScreen
 import io.github.kubaidk.myglyphs.video.VideoScreen
 import io.github.kubaidk.myglyphs.video.VideoViewModel
 
@@ -20,6 +23,10 @@ private object Routes {
     const val EDITOR = "editor?${EditorViewModel.ARG_ID}={${EditorViewModel.ARG_ID}}"
 
     const val VIDEO = "video/{${VideoViewModel.ARG_URI}}"
+    const val RULES = "rules"
+    const val RULE_EDIT = "rule?${RuleEditViewModel.ARG_ID}={${RuleEditViewModel.ARG_ID}}"
+
+    fun ruleEdit(id: String?) = if (id == null) "rule" else "rule?${RuleEditViewModel.ARG_ID}=$id"
 
     fun video(uri: String) = "video/${Uri.encode(uri)}"
 
@@ -36,7 +43,26 @@ fun MyGlyphsNavHost() {
                 onOpenSdkTest = { navController.navigate(Routes.SDK_TEST) },
                 onOpenEditor = { id -> navController.navigate(Routes.editor(id)) },
                 onOpenVideo = { uri -> navController.navigate(Routes.video(uri)) },
+                onOpenRules = { navController.navigate(Routes.RULES) },
             )
+        }
+        composable(Routes.RULES) {
+            RulesScreen(
+                onBack = { navController.popBackStack() },
+                onOpenRule = { id -> navController.navigate(Routes.ruleEdit(id)) },
+            )
+        }
+        composable(
+            Routes.RULE_EDIT,
+            arguments = listOf(
+                navArgument(RuleEditViewModel.ARG_ID) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) {
+            RuleEditScreen(onClose = { navController.popBackStack() })
         }
         composable(Routes.VIDEO) {
             VideoScreen(onClose = { navController.popBackStack() })

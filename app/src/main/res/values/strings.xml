@@ -123,4 +123,57 @@
     <string name="render_mode_raw">int[] 0–255</string>
     <string name="render_mode_raw_x16">int[] ×16</string>
     <string name="render_mode_bitmap">Bitmap → Object</string>
+
+    <!-- Notification rules -->
+    <string name="common_back">Back</string>
+    <string name="common_ok">OK</string>
+    <string name="library_rules">Notification rules</string>
+    <string name="rules_title">Rules</string>
+    <string name="rules_add">Add</string>
+    <string name="rules_empty">No rules yet. Add one to play an animation when an app posts a notification.</string>
+    <string name="rules_access_title">Notification access needed</string>
+    <string name="rules_access_text">To react to notifications, allow My Glyphs to read them. Notification content is only checked for your keywords; it is never stored or sent anywhere.</string>
+    <string name="rules_access_grant">Open settings</string>
+    <string name="rules_access_restricted">Is the switch greyed out? Apps installed outside a store need an extra step: App info → ⋮ menu → Allow restricted settings, then try again.</string>
+    <string name="rules_access_app_info">Open app info</string>
+    <string name="rules_plays">Plays "%1$s"</string>
+    <string name="rules_animation_missing">Animation missing</string>
+    <string name="rules_detail_channel">Channel: %1$s</string>
+    <string name="rules_detail_keyword">Contains "%1$s"</string>
+    <string name="rules_detail_priority">Priority %1$d</string>
+    <string name="rules_detail_quiet">Quiet %1$s–%2$s</string>
+    <plurals name="rules_detail_repeat">
+        <item quantity="one">%1$d×</item>
+        <item quantity="other">%1$d×</item>
+    </plurals>
+    <string name="rule_edit_new_title">New rule</string>
+    <string name="rule_edit_title">Edit rule</string>
+    <string name="rule_edit_when">When this app notifies</string>
+    <string name="rule_edit_choose_app">Choose app</string>
+    <string name="rule_edit_channel">Channel (optional)</string>
+    <string name="rule_edit_channel_hint">Only this notification channel. Pick a recent notification to fill it in.</string>
+    <string name="rule_edit_keyword">Keyword (optional)</string>
+    <string name="rule_edit_keyword_hint">Only if the title or text contains it, ignoring case.</string>
+    <string name="rule_edit_then">Then play</string>
+    <string name="rule_edit_choose_animation">Choose animation</string>
+    <string name="rule_edit_no_animations">No animations in the library</string>
+    <plurals name="rule_edit_repeat">
+        <item quantity="one">Play once</item>
+        <item quantity="other">Play %1$d times</item>
+    </plurals>
+    <string name="rule_edit_priority">Priority: %1$d</string>
+    <string name="rule_edit_minus">−</string>
+    <string name="rule_edit_plus">+</string>
+    <string name="rule_edit_priority_decrease">Decrease priority</string>
+    <string name="rule_edit_priority_increase">Increase priority</string>
+    <string name="rule_edit_priority_hint">If several rules match, the one with the highest priority plays.</string>
+    <string name="rule_edit_quiet">Quiet hours</string>
+    <string name="rule_edit_quiet_enable">Don\'t play during quiet hours</string>
+    <string name="rule_edit_quiet_from">From %1$s</string>
+    <string name="rule_edit_quiet_to">To %1$s</string>
+    <string name="rule_edit_enabled">Rule enabled</string>
+    <string name="rule_edit_delete">Delete rule</string>
+    <string name="rule_edit_delete_title">Delete this rule?</string>
+    <string name="rule_edit_recent">Recent notifications</string>
+    <string name="rule_edit_all_apps">All apps</string>
 </resources>

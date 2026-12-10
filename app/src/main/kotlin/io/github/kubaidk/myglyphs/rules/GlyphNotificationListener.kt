@@ -1,0 +1,86 @@
+package io.github.kubaidk.myglyphs.rules
+
+import android.app.Notification
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import android.util.Log
+import dagger.hilt.android.AndroidEntryPoint
+import io.github.kubaidk.myglyphs.core.data.AnimationRepository
+import io.github.kubaidk.myglyphs.core.data.RuleRepository
+import io.github.kubaidk.myglyphs.glyph.api.GlyphRenderer
+import java.time.Clock
+import java.time.Instant
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+/**
+ * Receives notifications once the user grants notification access, and hands them to
+ * [NotificationHandler]. Only package, channel and the decision are logged, never content.
+ */
+@AndroidEntryPoint
+class GlyphNotificationListener : NotificationListenerService() {
+
+    @Inject lateinit var rules: RuleRepository
+    @Inject lateinit var animations: AnimationRepository
+    @Inject lateinit var renderer: GlyphRenderer
+    @Inject lateinit var recent: RecentNotifications
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private lateinit var handler: NotificationHandler
+
+    override fun onCreate() {
+        super.onCreate()
+        handler = NotificationHandler(rules, animations, renderer, Clock.systemDefaultZone(), packageName)
+    }
+
+    override fun onListenerConnected() {
+        Log.i(TAG, "listener connected")
+    }
+
+    override fun onListenerDisconnected() {
+        Log.i(TAG, "listener disconnected")
+    }
+
+    // Called on the main thread: only copy what is needed and leave the work to the scope.
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        val notification = sbn.notification
+        val flags = notification.flags
+        val info = NotificationInfo(
+            key = sbn.key,
+            packageName = sbn.packageName,
+            channelId = notification.channelId,
+            title = notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+            text = notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
+            isOngoing = sbn.isOngoing,
+            isGroupSummary = flags and Notification.FLAG_GROUP_SUMMARY != 0,
+            isForegroundService = flags and Notification.FLAG_FOREGROUND_SERVICE != 0,
+        )
+        if (info.packageName != packageName) {
+            recent.record(info.packageName, info.channelId, Instant.ofEpochMilli(sbn.postTime))
+        }
+        scope.launch {
+            val result = try {
+                handler.onPosted(info)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "handling ${info.packageName} failed", e)
+                return@launch
+            }
+            Log.d(TAG, "${info.packageName} [${info.channelId}]: $result")
+        }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val TAG = "GlyphNotifications"
+    }
+}
