@@ -1,0 +1,199 @@
+package io.github.kubaidk.myglyphs.video
+
+import androidx.lifecycle.SavedStateHandle
+import app.cash.turbine.ReceiveTurbine
+import app.cash.turbine.test
+import io.github.kubaidk.myglyphs.core.video.GrayImage
+import io.github.kubaidk.myglyphs.core.video.ToneMode
+import io.github.kubaidk.myglyphs.core.video.VideoFrameSource
+import io.github.kubaidk.myglyphs.core.video.VideoInfo
+import io.github.kubaidk.myglyphs.core.video.VideoReadException
+import io.github.kubaidk.myglyphs.glyph.fake.FakeGlyphRenderer
+import io.github.kubaidk.myglyphs.testing.FakeAnimationRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class VideoViewModelTest {
+
+    private class FakeSource(private val durationMs: Long = 60_000) : VideoFrameSource {
+        val requests = mutableListOf<List<Long>>()
+        var failInfo = false
+        /** When set, extraction waits for it (to test cancelling). */
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun info(uri: String): VideoInfo {
+            if (failInfo) throw VideoReadException("broken")
+            return VideoInfo(durationMs, 32, 18)
+        }
+
+        override suspend fun extract(
+            uri: String,
+            timestampsUs: List<Long>,
+            onProgress: (done: Int, total: Int) -> Unit,
+        ): List<GrayImage> {
+            requests += timestampsUs
+            gate?.await()
+            onProgress(timestampsUs.size, timestampsUs.size)
+            return timestampsUs.map { GrayImage.of(32, 18) { _, _ -> 40 } }
+        }
+    }
+
+    private val source = FakeSource()
+    private val repository = FakeAnimationRepository()
+    private val renderer = FakeGlyphRenderer()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel() =
+        VideoViewModel(SavedStateHandle(mapOf(VideoViewModel.ARG_URI to "content://video")), source, repository, renderer)
+
+    private fun runVmTest(body: suspend TestScope.() -> Unit) = runTest {
+        try {
+            body()
+        } finally {
+            renderer.stop()
+        }
+    }
+
+    /** Conversion runs on Dispatchers.Default, so states arrive asynchronously. */
+    private suspend fun ReceiveTurbine<VideoUiState>.awaitState(predicate: (VideoUiState) -> Boolean): VideoUiState {
+        while (true) {
+            val state = awaitItem()
+            if (predicate(state)) return state
+        }
+    }
+
+    @Test
+    fun `opening extracts the first 5 seconds at 10 fps and converts them`() = runVmTest {
+        val vm = viewModel()
+        vm.uiState.test {
+            val state = awaitState { it.status == VideoStatus.READY && it.result != null }
+            assertEquals(0L, state.startMs)
+            assertEquals(5_000L, state.endMs)
+            assertEquals(50, state.result!!.frames.size)
+            assertEquals(100L, state.result!!.frames[0].durationMs)
+            assertEquals(40, state.result!!.frames[0][6, 6])
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(1, source.requests.size)
+    }
+
+    @Test
+    fun `trim is limited to 30 seconds and only extracts when applied`() = runVmTest {
+        val vm = viewModel()
+        vm.uiState.test {
+            awaitState { it.status == VideoStatus.READY }
+
+            vm.setTrim(1_000, 45_000) // start moved: end follows
+            var state = awaitState { it.startMs == 1_000L }
+            assertEquals(31_000L, state.endMs)
+
+            vm.setTrim(1_000, 50_000) // end moved: start follows
+            state = awaitState { it.endMs == 50_000L }
+            assertEquals(20_000L, state.startMs)
+            assertEquals(1, source.requests.size) // dragging does not extract
+
+            vm.applyTrim()
+            awaitState { it.status == VideoStatus.READY && it.result?.frames?.size == 300 }
+            assertEquals(2, source.requests.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `changing fps re-extracts, changing the look only re-converts`() = runVmTest {
+        val vm = viewModel()
+        vm.uiState.test {
+            awaitState { it.result != null }
+
+            vm.updateSettings { it.copy(invert = true, mode = ToneMode.GRAYSCALE) }
+            val inverted = awaitState { it.result?.frames?.get(0)?.get(6, 6) == 215 }
+            assertEquals(50, inverted.result!!.frames.size)
+            assertEquals(1, source.requests.size)
+
+            vm.setFps(20)
+            val faster = awaitState { it.result?.frames?.size == 100 }
+            assertEquals(50L, faster.result!!.frames[0].durationMs)
+            assertEquals(2, source.requests.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `cancelling the first extraction shows cancelled, retry extracts again`() = runVmTest {
+        source.gate = CompletableDeferred()
+        val vm = viewModel()
+        vm.uiState.test {
+            awaitState { it.status == VideoStatus.EXTRACTING }
+            vm.cancelExtraction()
+            awaitState { it.status == VideoStatus.CANCELLED }
+
+            source.gate = null
+            vm.extract()
+            awaitState { it.status == VideoStatus.READY && it.result != null }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `video that cannot be opened shows an error`() = runVmTest {
+        source.failInfo = true
+        val vm = viewModel()
+        vm.uiState.test {
+            awaitState { it.status == VideoStatus.ERROR }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `save needs a name and adds the animation to the library`() = runVmTest {
+        val vm = viewModel()
+        vm.uiState.test {
+            val ready = awaitState { it.status == VideoStatus.READY && it.result != null }
+            assertFalse(ready.canSave)
+
+            vm.setName("Clip")
+            assertTrue(awaitState { it.name == "Clip" }.canSave)
+            cancelAndIgnoreRemainingEvents()
+        }
+        vm.events.test {
+            vm.save()
+            assertEquals(VideoEvent.Saved, awaitItem())
+        }
+        val saved = repository.items.value.single()
+        assertEquals("Clip", saved.name)
+        assertEquals(50, saved.animation.frames.size)
+    }
+
+    @Test
+    fun `play on matrix toggles and stops when the look changes`() = runVmTest {
+        val vm = viewModel()
+        vm.uiState.test {
+            awaitState { it.result != null }
+            vm.toggleMatrix()
+            awaitState { it.isPlayingOnMatrix }
+            assertTrue(renderer.renderedFrameCount > 0)
+
+            vm.updateSettings { it.copy(contrast = 2f) }
+            awaitState { !it.isPlayingOnMatrix }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+}

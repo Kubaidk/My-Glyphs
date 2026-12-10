@@ -9,7 +9,7 @@
     <string name="library_title">Library</string>
     <string name="library_import">Import</string>
     <string name="library_sdk_test">SDK test</string>
-    <string name="library_empty">No animations yet. Create one with New or import a file.</string>
+    <string name="library_empty">No animations yet. Create one with New, convert a Video, or import a file.</string>
     <plurals name="library_item_info">
         <item quantity="one">%1$d frame · %2$.1f s</item>
         <item quantity="other">%1$d frames · %2$.1f s</item>
@@ -62,6 +62,40 @@
     <string name="editor_live_preview">Live preview on the Glyph Matrix</string>
     <string name="editor_play_animation">Play animation on the matrix</string>
     <string name="editor_stop_animation">Stop animation</string>
+
+    <!-- Video import -->
+    <string name="library_from_video">Video</string>
+    <string name="video_title">From video</string>
+    <string name="video_error">This video cannot be opened. Try another one.</string>
+    <string name="video_extracting">Reading video frames… %1$d %%</string>
+    <string name="video_cancelled">Reading frames was cancelled.</string>
+    <string name="video_retry">Try again</string>
+    <string name="video_section_clip">Clip</string>
+    <plurals name="video_trim_range">
+        <item quantity="one">%1$.1f s – %2$.1f s · %3$d frame</item>
+        <item quantity="other">%1$.1f s – %2$.1f s · %3$d frames</item>
+    </plurals>
+    <string name="video_max_clip">At most %1$d s</string>
+    <string name="video_fps">%1$d fps</string>
+    <string name="video_section_crop">Crop</string>
+    <string name="video_zoom">Zoom</string>
+    <string name="video_horizontal">Horizontal position</string>
+    <string name="video_vertical">Vertical position</string>
+    <string name="video_section_tone">Look</string>
+    <string name="video_brightness">Brightness</string>
+    <string name="video_contrast">Contrast</string>
+    <string name="video_gamma">Gamma</string>
+    <string name="video_invert">Invert</string>
+    <string name="video_threshold">Threshold</string>
+    <plurals name="video_levels">
+        <item quantity="one">%1$d level</item>
+        <item quantity="other">%1$d levels</item>
+    </plurals>
+    <string name="video_mode_grayscale">Grayscale</string>
+    <string name="video_mode_threshold">Black &amp; white</string>
+    <string name="video_mode_ordered">Dither (pattern)</string>
+    <string name="video_mode_diffusion">Dither (diffusion)</string>
+    <string name="video_source_description">Video frame with the area shown on the matrix</string>
 
     <!-- Playback status -->
     <string name="demo_renderer">Renderer: %1$s</string>

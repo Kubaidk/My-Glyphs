@@ -1,6 +1,7 @@
 package io.github.kubaidk.myglyphs.library
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +57,7 @@ import java.time.Instant
 fun LibraryScreen(
     onOpenSdkTest: () -> Unit,
     onOpenEditor: (id: String?) -> Unit,
+    onOpenVideo: (uri: String) -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -68,6 +70,10 @@ fun LibraryScreen(
         }
     }
 
+    // The picker runs here, so the video screen only opens once a video was actually chosen.
+    val videoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let { onOpenVideo(it.toString()) }
+    }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.import(it.toString()) }
     }
@@ -86,6 +92,9 @@ fun LibraryScreen(
         onImport = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
         onOpenSdkTest = onOpenSdkTest,
         onOpenEditor = onOpenEditor,
+        onPickVideo = {
+            videoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+        },
         onTogglePlay = viewModel::togglePlay,
         onRename = viewModel::rename,
         onDelete = viewModel::delete,
@@ -104,6 +113,7 @@ private fun LibraryContent(
     onImport: () -> Unit,
     onOpenSdkTest: () -> Unit,
     onOpenEditor: (id: String?) -> Unit,
+    onPickVideo: () -> Unit,
     onTogglePlay: (SavedAnimation) -> Unit,
     onRename: (id: String, name: String) -> Unit,
     onDelete: (id: String) -> Unit,
@@ -118,8 +128,21 @@ private fun LibraryContent(
                 title = { Text(stringResource(R.string.library_title)) },
                 actions = {
                     TextButton(onClick = { onOpenEditor(null) }) { Text(stringResource(R.string.library_new)) }
-                    TextButton(onClick = onImport) { Text(stringResource(R.string.library_import)) }
-                    TextButton(onClick = onOpenSdkTest) { Text(stringResource(R.string.library_sdk_test)) }
+                    TextButton(onClick = onPickVideo) { Text(stringResource(R.string.library_from_video)) }
+                    Box {
+                        var menuOpen by remember { mutableStateOf(false) }
+                        TextButton(onClick = { menuOpen = true }) { Text(stringResource(R.string.library_more)) }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.library_import)) },
+                                onClick = { menuOpen = false; onImport() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.library_sdk_test)) },
+                                onClick = { menuOpen = false; onOpenSdkTest() },
+                            )
+                        }
+                    }
                 },
             )
         },
@@ -293,7 +316,7 @@ private fun LibraryContentPreview() {
         LibraryContent(
             state = LibraryUiState(animations = samples, isLoading = false, playingId = samples[1].id),
             snackbar = remember { SnackbarHostState() },
-            onImport = {}, onOpenSdkTest = {}, onOpenEditor = {}, onTogglePlay = {}, onRename = { _, _ -> },
+            onImport = {}, onOpenSdkTest = {}, onOpenEditor = {}, onPickVideo = {}, onTogglePlay = {}, onRename = { _, _ -> },
             onDelete = {}, onExport = {},
         )
     }
