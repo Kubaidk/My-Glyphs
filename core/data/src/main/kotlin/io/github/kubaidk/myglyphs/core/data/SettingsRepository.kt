@@ -1,0 +1,70 @@
+package io.github.kubaidk.myglyphs.core.data
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+/** App-wide settings. */
+data class AppSettings(
+    /** Scales every frame sent to the matrix, [MIN_BRIGHTNESS]..100 %. */
+    val brightnessPercent: Int = 100,
+    /** Frame rate preselected when converting a video. */
+    val defaultVideoFps: Int = DEFAULT_VIDEO_FPS,
+    /** Master switch for all notification rules. */
+    val rulesEnabled: Boolean = true,
+) {
+    companion object {
+        const val MIN_BRIGHTNESS = 10
+        const val DEFAULT_VIDEO_FPS = 10
+    }
+}
+
+interface SettingsRepository {
+
+    fun observe(): Flow<AppSettings>
+
+    suspend fun setBrightnessPercent(percent: Int)
+
+    suspend fun setDefaultVideoFps(fps: Int)
+
+    suspend fun setRulesEnabled(enabled: Boolean)
+}
+
+internal class DataStoreSettingsRepository(
+    private val store: DataStore<Preferences>,
+) : SettingsRepository {
+
+    override fun observe(): Flow<AppSettings> = store.data.map { prefs ->
+        val defaults = AppSettings()
+        AppSettings(
+            brightnessPercent = (prefs[BRIGHTNESS] ?: defaults.brightnessPercent)
+                .coerceIn(AppSettings.MIN_BRIGHTNESS, 100),
+            defaultVideoFps = prefs[VIDEO_FPS] ?: defaults.defaultVideoFps,
+            rulesEnabled = prefs[RULES_ENABLED] ?: defaults.rulesEnabled,
+        )
+    }.distinctUntilChanged()
+
+    override suspend fun setBrightnessPercent(percent: Int) {
+        store.edit { it[BRIGHTNESS] = percent.coerceIn(AppSettings.MIN_BRIGHTNESS, 100) }
+    }
+
+    override suspend fun setDefaultVideoFps(fps: Int) {
+        require(fps > 0) { "fps must be positive" }
+        store.edit { it[VIDEO_FPS] = fps }
+    }
+
+    override suspend fun setRulesEnabled(enabled: Boolean) {
+        store.edit { it[RULES_ENABLED] = enabled }
+    }
+
+    private companion object {
+        val BRIGHTNESS = intPreferencesKey("brightness_percent")
+        val VIDEO_FPS = intPreferencesKey("default_video_fps")
+        val RULES_ENABLED = booleanPreferencesKey("rules_enabled")
+    }
+}
