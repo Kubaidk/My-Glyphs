@@ -2,7 +2,6 @@ package io.github.kubaidk.myglyphs.quick
 
 import io.github.kubaidk.myglyphs.core.data.AnimationRepository
 import io.github.kubaidk.myglyphs.core.data.FavoritesRepository
-import io.github.kubaidk.myglyphs.core.model.Animation
 import io.github.kubaidk.myglyphs.core.model.SavedAnimation
 import io.github.kubaidk.myglyphs.di.ApplicationScope
 import io.github.kubaidk.myglyphs.glyph.api.GlyphRenderer
@@ -38,14 +37,21 @@ class QuickPlayer @Inject constructor(
     /** The animation the tile plays, or null if there is no favourite. */
     suspend fun firstFavorite(): SavedAnimation? = observeFavorites().first().firstOrNull()
 
-    /** Widget button: one pass of [animationId], even if the animation itself loops. */
-    fun playOnce(animationId: String) {
-        launchPlayback(animationId) { it.animation.copy(loop = false) }
+    /**
+     * Widget button: plays [animationId] as saved, so a looping animation keeps going until
+     * [stop] (the widget's Stop button) or another playback replaces it.
+     * A deleted animation (e.g. still on a widget) is skipped. Playback errors end up in
+     * renderer.state; the scope's SupervisorJob keeps them from affecting other playbacks.
+     */
+    fun play(animationId: String) {
+        scope.launch {
+            val saved = animations.get(animationId) ?: return@launch
+            renderer.play(saved.animation)
+        }
     }
 
     /**
-     * Tile: stops whatever is playing, otherwise plays the first favourite as saved
-     * (a looping animation keeps going until stopped).
+     * Tile: stops whatever is playing, otherwise plays the first favourite as saved.
      * @return false if nothing was playing and there is no favourite to play
      */
     suspend fun toggleFavorite(): Boolean {
@@ -54,18 +60,9 @@ class QuickPlayer @Inject constructor(
             return true
         }
         val favorite = firstFavorite() ?: return false
-        launchPlayback(favorite.id) { it.animation }
+        play(favorite.id)
         return true
     }
 
     fun stop() = renderer.stop()
-
-    // A deleted animation (e.g. still on a widget) is skipped. Playback errors end up in
-    // renderer.state; the scope's SupervisorJob keeps them from affecting other playbacks.
-    private fun launchPlayback(animationId: String, select: (SavedAnimation) -> Animation) {
-        scope.launch {
-            val saved = animations.get(animationId) ?: return@launch
-            renderer.play(select(saved))
-        }
-    }
 }

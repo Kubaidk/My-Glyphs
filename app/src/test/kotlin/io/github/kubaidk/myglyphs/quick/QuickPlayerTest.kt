@@ -32,9 +32,25 @@ class QuickPlayerTest {
     private fun TestScope.player() = QuickPlayer(animations, favorites, renderer, backgroundScope)
 
     @Test
-    fun `widget plays a looping animation only once`() = runTest {
+    fun `widget plays a looping animation until stopped`() = runTest {
         val saved = animations.add("Loop", looping)
-        player().playOnce(saved.id)
+        val player = player()
+        player.play(saved.id)
+        advanceTimeBy(1_000)
+        runCurrent()
+
+        assertTrue("keeps looping", renderer.renderedFrameCount > 2)
+        assertTrue(renderer.state.value is PlaybackState.Playing)
+
+        player.stop()
+        runCurrent()
+        assertTrue(renderer.state.value is PlaybackState.Idle)
+    }
+
+    @Test
+    fun `widget plays a non-looping animation once`() = runTest {
+        val saved = animations.add("Once", looping.copy(loop = false))
+        player().play(saved.id)
         advanceTimeBy(1_000)
         runCurrent()
 
@@ -76,7 +92,7 @@ class QuickPlayerTest {
 
     @Test
     fun `widget button of a deleted animation is ignored`() = runTest {
-        player().playOnce("deleted")
+        player().play("deleted")
         advanceTimeBy(1_000)
         runCurrent()
         assertEquals(0, renderer.renderedFrameCount)

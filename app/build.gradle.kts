@@ -24,6 +24,9 @@ android {
         }
         create("nothing") {
             dimension = "renderer"
+            // Android Studio's default variant (Run installs the phone version); CI and
+            // command-line tasks name the fake variant explicitly.
+            isDefault = true
         }
     }
 

@@ -100,7 +100,7 @@ private fun WidgetContent(favorites: List<SavedAnimation>?) {
 class PlayFavoriteAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[ANIMATION_ID] ?: return
-        context.quickPlayer().playOnce(id)
+        context.quickPlayer().play(id)
     }
 
     companion object {
