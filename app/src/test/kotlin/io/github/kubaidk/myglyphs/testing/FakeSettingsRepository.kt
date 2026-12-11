@@ -1,0 +1,19 @@
+package io.github.kubaidk.myglyphs.testing
+
+import io.github.kubaidk.myglyphs.core.data.AppSettings
+import io.github.kubaidk.myglyphs.core.data.SettingsRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+
+class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRepository {
+    val settings = MutableStateFlow(initial)
+
+    override fun observe(): Flow<AppSettings> = settings
+
+    override suspend fun setBrightnessPercent(percent: Int) = settings.update { it.copy(brightnessPercent = percent) }
+
+    override suspend fun setDefaultVideoFps(fps: Int) = settings.update { it.copy(defaultVideoFps = fps) }
+
+    override suspend fun setRulesEnabled(enabled: Boolean) = settings.update { it.copy(rulesEnabled = enabled) }
+}

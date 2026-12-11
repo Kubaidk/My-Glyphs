@@ -2,10 +2,12 @@ package io.github.kubaidk.myglyphs.rules
 
 import io.github.kubaidk.myglyphs.core.data.AnimationRepository
 import io.github.kubaidk.myglyphs.core.data.RuleRepository
+import io.github.kubaidk.myglyphs.core.data.SettingsRepository
 import io.github.kubaidk.myglyphs.core.model.Animation
 import io.github.kubaidk.myglyphs.glyph.api.GlyphRenderer
 import java.time.Clock
 import java.time.LocalTime
+import kotlinx.coroutines.flow.first
 
 /** What happened with a notification; logged by the service (no notification content). */
 sealed interface HandleResult {
@@ -28,6 +30,7 @@ class NotificationHandler(
     private val rules: RuleRepository,
     private val animations: AnimationRepository,
     private val renderer: GlyphRenderer,
+    private val settings: SettingsRepository,
     private val clock: Clock,
     private val ownPackage: String,
     private val cooldownMs: Long = DEFAULT_COOLDOWN_MS,
@@ -41,6 +44,7 @@ class NotificationHandler(
             info.isGroupSummary -> return HandleResult.Ignored("group summary")
             info.isForegroundService -> return HandleResult.Ignored("foreground service")
         }
+        if (!settings.observe().first().rulesEnabled) return HandleResult.Ignored("rules disabled")
         val now = clock.instant()
         val minuteOfDay = LocalTime.ofInstant(now, clock.zone).let { it.hour * 60 + it.minute }
         val rule = RuleMatcher.match(rules.enabledFor(info.packageName), info, minuteOfDay)

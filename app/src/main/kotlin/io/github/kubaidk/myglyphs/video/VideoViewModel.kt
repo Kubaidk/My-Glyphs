@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.kubaidk.myglyphs.core.data.AnimationRepository
+import io.github.kubaidk.myglyphs.core.data.SettingsRepository
 import io.github.kubaidk.myglyphs.core.model.Animation
 import io.github.kubaidk.myglyphs.core.model.SavedAnimation
 import io.github.kubaidk.myglyphs.core.video.ConversionSettings
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -75,6 +77,7 @@ class VideoViewModel @Inject constructor(
     private val source: VideoFrameSource,
     private val repository: AnimationRepository,
     private val renderer: GlyphRenderer,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
 
     private val uri: String = checkNotNull(savedStateHandle[ARG_URI]) { "video uri missing" }
@@ -107,8 +110,11 @@ class VideoViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val info = source.info(uri)
+                // Read before the first extraction, so the video is not extracted twice.
+                val fps = settings.observe().first().defaultVideoFps
+                    .takeIf { it in Sampling.FPS_OPTIONS } ?: VideoUiState.DEFAULT_FPS
                 _uiState.update {
-                    it.copy(durationMs = info.durationMs, endMs = minOf(info.durationMs, DEFAULT_CLIP_MS))
+                    it.copy(durationMs = info.durationMs, endMs = minOf(info.durationMs, DEFAULT_CLIP_MS), fps = fps)
                 }
                 extract()
             } catch (e: CancellationException) {

@@ -10,6 +10,7 @@ import io.github.kubaidk.myglyphs.core.video.VideoInfo
 import io.github.kubaidk.myglyphs.core.video.VideoReadException
 import io.github.kubaidk.myglyphs.glyph.fake.FakeGlyphRenderer
 import io.github.kubaidk.myglyphs.testing.FakeAnimationRepository
+import io.github.kubaidk.myglyphs.testing.FakeSettingsRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,6 +55,7 @@ class VideoViewModelTest {
     private val source = FakeSource()
     private val repository = FakeAnimationRepository()
     private val renderer = FakeGlyphRenderer()
+    private val settings = FakeSettingsRepository()
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -62,7 +64,7 @@ class VideoViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() =
-        VideoViewModel(SavedStateHandle(mapOf(VideoViewModel.ARG_URI to "content://video")), source, repository, renderer)
+        VideoViewModel(SavedStateHandle(mapOf(VideoViewModel.ARG_URI to "content://video")), source, repository, renderer, settings)
 
     private fun runVmTest(body: suspend TestScope.() -> Unit) = runTest {
         try {
@@ -90,6 +92,19 @@ class VideoViewModelTest {
             assertEquals(50, state.result!!.frames.size)
             assertEquals(100L, state.result!!.frames[0].durationMs)
             assertEquals(40, state.result!!.frames[0][6, 6])
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(1, source.requests.size)
+    }
+
+    @Test
+    fun `the default frame rate from settings is used for the first and only extraction`() = runVmTest {
+        settings.setDefaultVideoFps(5)
+        val vm = viewModel()
+        vm.uiState.test {
+            val state = awaitState { it.status == VideoStatus.READY && it.result != null }
+            assertEquals(5, state.fps)
+            assertEquals(25, state.result!!.frames.size)
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(1, source.requests.size)

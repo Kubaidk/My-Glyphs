@@ -16,6 +16,7 @@ import io.github.kubaidk.myglyphs.quick.DeepLinks
 import io.github.kubaidk.myglyphs.rules.RuleEditScreen
 import io.github.kubaidk.myglyphs.rules.RuleEditViewModel
 import io.github.kubaidk.myglyphs.rules.RulesScreen
+import io.github.kubaidk.myglyphs.settings.SettingsScreen
 import io.github.kubaidk.myglyphs.video.VideoScreen
 import io.github.kubaidk.myglyphs.video.VideoViewModel
 
@@ -26,6 +27,7 @@ private object Routes {
 
     const val VIDEO = "video/{${VideoViewModel.ARG_URI}}"
     const val RULES = "rules"
+    const val SETTINGS = "settings"
     const val RULE_EDIT = "rule?${RuleEditViewModel.ARG_ID}={${RuleEditViewModel.ARG_ID}}"
 
     fun ruleEdit(id: String?) = if (id == null) "rule" else "rule?${RuleEditViewModel.ARG_ID}=$id"
@@ -46,8 +48,10 @@ fun MyGlyphsNavHost() {
                 onOpenEditor = { id -> navController.navigate(Routes.editor(id)) },
                 onOpenVideo = { uri -> navController.navigate(Routes.video(uri)) },
                 onOpenRules = { navController.navigate(Routes.RULES) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
             )
         }
+        composable(Routes.SETTINGS) { SettingsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.RULES, deepLinks = listOf(navDeepLink { uriPattern = DeepLinks.RULES })) {
             RulesScreen(
                 onBack = { navController.popBackStack() },

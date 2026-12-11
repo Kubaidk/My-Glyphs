@@ -59,6 +59,7 @@ fun LibraryScreen(
     onOpenEditor: (id: String?) -> Unit,
     onOpenVideo: (uri: String) -> Unit,
     onOpenRules: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -93,6 +94,7 @@ fun LibraryScreen(
         onImport = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
         onOpenSdkTest = onOpenSdkTest,
         onOpenRules = onOpenRules,
+        onOpenSettings = onOpenSettings,
         onOpenEditor = onOpenEditor,
         onPickVideo = {
             videoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
@@ -116,6 +118,7 @@ private fun LibraryContent(
     onImport: () -> Unit,
     onOpenSdkTest: () -> Unit,
     onOpenRules: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenEditor: (id: String?) -> Unit,
     onPickVideo: () -> Unit,
     onTogglePlay: (SavedAnimation) -> Unit,
@@ -145,6 +148,10 @@ private fun LibraryContent(
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.library_import)) },
                                 onClick = { menuOpen = false; onImport() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.library_settings)) },
+                                onClick = { menuOpen = false; onOpenSettings() },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.library_sdk_test)) },
@@ -342,7 +349,7 @@ private fun LibraryContentPreview() {
         LibraryContent(
             state = LibraryUiState(animations = samples, isLoading = false, playingId = samples[1].id),
             snackbar = remember { SnackbarHostState() },
-            onImport = {}, onOpenSdkTest = {}, onOpenRules = {}, onOpenEditor = {}, onPickVideo = {}, onTogglePlay = {}, onRename = { _, _ -> },
+            onImport = {}, onOpenSdkTest = {}, onOpenRules = {}, onOpenSettings = {}, onOpenEditor = {}, onPickVideo = {}, onTogglePlay = {}, onRename = { _, _ -> },
             onDelete = {}, onExport = {}, onSetFavorite = { _, _ -> },
         )
     }

@@ -10,6 +10,8 @@ import io.github.kubaidk.myglyphs.rules.AppCatalog
 import io.github.kubaidk.myglyphs.rules.NotificationAccess
 import io.github.kubaidk.myglyphs.rules.PackageManagerAppCatalog
 import io.github.kubaidk.myglyphs.rules.SystemNotificationAccess
+import io.github.kubaidk.myglyphs.settings.BatteryOptimization
+import io.github.kubaidk.myglyphs.settings.SystemBatteryOptimization
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -23,4 +25,7 @@ abstract class AppModule {
 
     @Binds
     abstract fun bindAppCatalog(impl: PackageManagerAppCatalog): AppCatalog
+
+    @Binds
+    abstract fun bindBatteryOptimization(impl: SystemBatteryOptimization): BatteryOptimization
 }

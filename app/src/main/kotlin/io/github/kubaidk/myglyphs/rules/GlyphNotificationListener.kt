@@ -7,6 +7,7 @@ import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.kubaidk.myglyphs.core.data.AnimationRepository
 import io.github.kubaidk.myglyphs.core.data.RuleRepository
+import io.github.kubaidk.myglyphs.core.data.SettingsRepository
 import io.github.kubaidk.myglyphs.glyph.api.GlyphRenderer
 import java.time.Clock
 import java.time.Instant
@@ -28,13 +29,14 @@ class GlyphNotificationListener : NotificationListenerService() {
     @Inject lateinit var animations: AnimationRepository
     @Inject lateinit var renderer: GlyphRenderer
     @Inject lateinit var recent: RecentNotifications
+    @Inject lateinit var settings: SettingsRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var handler: NotificationHandler
 
     override fun onCreate() {
         super.onCreate()
-        handler = NotificationHandler(rules, animations, renderer, Clock.systemDefaultZone(), packageName)
+        handler = NotificationHandler(rules, animations, renderer, settings, Clock.systemDefaultZone(), packageName)
     }
 
     override fun onListenerConnected() {

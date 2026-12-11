@@ -6,6 +6,7 @@ import io.github.kubaidk.myglyphs.core.model.NotificationRule
 import io.github.kubaidk.myglyphs.glyph.fake.FakeGlyphRenderer
 import io.github.kubaidk.myglyphs.testing.FakeAnimationRepository
 import io.github.kubaidk.myglyphs.testing.FakeRuleRepository
+import io.github.kubaidk.myglyphs.testing.FakeSettingsRepository
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -26,7 +27,9 @@ class NotificationHandlerTest {
     private val rules = FakeRuleRepository()
     private val animations = FakeAnimationRepository()
     private val renderer = FakeGlyphRenderer()
-    private val handler = NotificationHandler(rules, animations, renderer, clock, ownPackage = "me", cooldownMs = 5_000)
+    private val settings = FakeSettingsRepository()
+    private val handler =
+        NotificationHandler(rules, animations, renderer, settings, clock, ownPackage = "me", cooldownMs = 5_000)
 
     private fun info(pkg: String = "chat", ongoing: Boolean = false, summary: Boolean = false, fgs: Boolean = false) =
         NotificationInfo("key", pkg, "messages", "t", "x", isOngoing = ongoing, isGroupSummary = summary, isForegroundService = fgs)
@@ -51,6 +54,14 @@ class NotificationHandlerTest {
         for (ignored in listOf(info(pkg = "me"), info(ongoing = true), info(summary = true), info(fgs = true))) {
             assertTrue(handler.onPosted(ignored) is HandleResult.Ignored)
         }
+        assertEquals(0, renderer.renderedFrameCount)
+    }
+
+    @Test
+    fun `master switch off ignores every notification`() = runTest {
+        ruleFor("chat")
+        settings.setRulesEnabled(false)
+        assertEquals(HandleResult.Ignored("rules disabled"), handler.onPosted(info()))
         assertEquals(0, renderer.renderedFrameCount)
     }
 
