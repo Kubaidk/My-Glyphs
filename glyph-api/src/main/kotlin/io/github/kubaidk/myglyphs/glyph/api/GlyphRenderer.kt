@@ -17,6 +17,12 @@ interface GlyphRenderer {
 
     /** Stops the current playback, if any, and turns the matrix off. */
     fun stop()
+
+    /**
+     * Global brightness, 0..100 %, applied to every frame from the next one on. Only what is
+     * sent to the matrix is scaled; [PlaybackState.Playing.frame] stays the animation's frame.
+     */
+    fun setBrightness(percent: Int)
 }
 
 sealed interface PlaybackState {

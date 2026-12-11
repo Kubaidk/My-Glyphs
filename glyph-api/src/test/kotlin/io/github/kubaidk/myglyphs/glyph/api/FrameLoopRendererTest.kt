@@ -11,9 +11,11 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -54,6 +56,32 @@ class FrameLoopRendererTest {
 
     private val a = frame(10, 100)
     private val b = frame(20, 300)
+
+    @Test
+    fun `brightness scales only what is sent to the matrix`() = runTest {
+        val renderer = RecordingRenderer(testClock())
+        val bright = frame(200, 100)
+        renderer.setBrightness(50)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            renderer.play(Animation(listOf(bright, frame(255, 100)), loop = false))
+        }
+        runCurrent()
+
+        assertEquals("state keeps the animation's frame", bright, (renderer.state.value as PlaybackState.Playing).frame)
+        assertEquals(frame(100, 100), renderer.rendered.first())
+
+        renderer.setBrightness(10)
+        advanceTimeBy(100)
+        runCurrent()
+        assertEquals("applies from the next frame", frame(26, 100), renderer.rendered[1])
+    }
+
+    @Test
+    fun `full brightness sends the frames unchanged`() {
+        val f = frame(77, 100)
+        assertSame(f, scaled(f, 100))
+        assertEquals(frame(0, 100), scaled(f, 0))
+    }
 
     @Test
     fun `plays all frames in order, honours durations, then clears`() = runTest {

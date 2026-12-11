@@ -45,11 +45,19 @@ abstract class FrameLoopRenderer(
     private var frameLeftOn = false
     private val playMutex = Mutex()
 
+    // Read by the playback loop on another thread.
+    @Volatile
+    private var brightnessPercent = 100
+
     /** Shows one frame on the matrix. */
     protected abstract fun renderFrame(frame: Frame)
 
     /** Turns the matrix off. */
     protected abstract fun clear()
+
+    override fun setBrightness(percent: Int) {
+        brightnessPercent = percent.coerceIn(0, 100)
+    }
 
     override fun selectRenderMode(mode: String) {
         require(mode in renderModes) { "Unknown render mode $mode" }
@@ -113,7 +121,7 @@ abstract class FrameLoopRenderer(
             do {
                 animation.frames.forEachIndexed { index, frame ->
                     val renderStart = nanoClock()
-                    renderFrame(frame)
+                    renderFrame(scaled(frame, brightnessPercent))
                     _stats.value = timing.record(renderStart, nanoClock())
                     _state.value = PlaybackState.Playing(frame, index)
 
@@ -175,4 +183,12 @@ abstract class FrameLoopRenderer(
     private companion object {
         const val NANOS_PER_MS = 1_000_000L
     }
+}
+
+/** [frame] with every pixel scaled to [percent] % (rounded); the same frame at 100 %. */
+internal fun scaled(frame: Frame, percent: Int): Frame {
+    if (percent >= 100) return frame
+    val pixels = frame.toIntArray()
+    for (i in pixels.indices) pixels[i] = (pixels[i] * percent + 50) / 100
+    return Frame(pixels, frame.durationMs)
 }
