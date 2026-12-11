@@ -4,18 +4,51 @@
 
 An unofficial Android app for the **Glyph Matrix on Nothing Phone (4a) Pro**: create your own
 animations (pixel editor, video-to-animation converter), map them to notifications and play
-them from home-screen widgets or a Quick Settings tile.
+them from a home-screen widget or a Quick Settings tile.
 
 > [!IMPORTANT]
 > **This is an unofficial hobby project. It is not affiliated with, endorsed by or sponsored
 > by Nothing.** "Nothing" and "Glyph" are trademarks of their respective owners and are used
-> here only to describe compatibility.
+> here only to describe compatibility. The project is **non-commercial**.
+
+## Features
+
+- **Library** of animations with live previews, rename, delete, import/export as
+  `.myglyphs.json` files. Three sample animations to start with.
+- **Pixel editor** for the 13×13 matrix: four brightness levels and an eraser, lines by
+  dragging, frame timeline (add, duplicate, delete, reorder), per-frame duration, onion skin,
+  undo/redo and a live preview on the matrix while you draw.
+- **Video → animation**: pick a video, trim up to 30 s, choose 5–30 fps, then position and zoom
+  the circular crop and tune brightness, contrast, gamma and the tone mode (grayscale,
+  threshold, ordered dithering, error diffusion) with a live result preview.
+- **Notification rules**: "when app X posts a notification, play animation Y", optionally only
+  for one notification channel or a keyword in the title/text, with priority, repeat count and
+  quiet hours. Notification content is only checked for keywords; it is never stored or logged.
+- **Quick access**: a home-screen widget with your favourite animations, a Quick Settings tile
+  that plays/stops your first favourite, and launcher shortcuts.
+- **Settings**: global matrix brightness, default video frame rate, a master switch for the
+  notification rules, battery optimisation status.
 
 ## Status
 
-Early development: **Phase 0 (project skeleton)** is done. The app shows a demo screen with a
-13×13 matrix preview and a test animation; it does not drive the real Glyph Matrix yet.
-See the [development plan](docs/PLAN.md) for the roadmap.
+| Part                                   | Emulator (`fake`) | On the phone |
+|----------------------------------------|:-----------------:|:------------:|
+| Playing animations on the Glyph Matrix | ✓                 | ✓            |
+| Library, import/export                 | ✓                 | ✓            |
+| Pixel editor                           | ✓                 | not yet      |
+| Video → animation                      | ✓                 | not yet      |
+| Notification rules                     | ✓                 | not yet      |
+| Quick Settings tile                    | ✓                 | ✓ (also in the background and with the screen off) |
+| Widget, shortcuts                      | ✓                 | not yet      |
+| Settings                               | builds and unit tests pass | not yet |
+
+Playing from the background works: the tile starts animations with the app closed, on the
+lock screen and with the screen off. Notification rules firing with the screen off are still
+to be checked. Hardware findings are collected in [`docs/SDK_NOTES.md`](docs/SDK_NOTES.md), the
+roadmap is in [`docs/PLAN.md`](docs/PLAN.md).
+
+No release APK is published yet. The phone version contains Nothing's SDK, which may not be
+redistributed (see below), so for now you build it yourself.
 
 ## The Nothing SDK is not included
 
@@ -55,18 +88,64 @@ The app has two build flavors:
 (On macOS/Linux use `./gradlew`.) In Android Studio, pick the variant in
 **Build → Select Build Variant**.
 
-## Project structure
+## Setting it up on the phone
+
+1. Put the SDK into `glyph-nothing/libs/` (see above) and install the `nothingDebug` variant,
+   e.g. with **Run** in Android Studio or
+   `.\gradlew installNothingDebug` with the phone connected over USB or wireless debugging.
+2. Open the app and play a sample animation from the library to check that the matrix lights
+   up.
+3. For notification rules: open **More → Notification rules → Open settings** and allow
+   notification access. If the switch is greyed out (apps installed outside a store), go to
+   **App info → ⋮ → Allow restricted settings** first.
+4. For reliable rules, widget and tile, consider turning battery optimisation off for the app
+   (**More → Settings → Open battery settings**).
+5. Add the widget from the home screen's widget list and the tile from the Quick Settings
+   edit screen. Both use the animations you mark as favourites in the library.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    app[":app<br/>Compose UI, ViewModels, notification listener,<br/>widget, tile, Hilt wiring"]
+    data[":core:data<br/>Room (animations, rules), DataStore<br/>(favourites, settings), file format"]
+    video[":core:video<br/>video frames → 13×13 animation"]
+    model[":core:model<br/>pure Kotlin: Animation, Frame, rules"]
+    api[":glyph-api<br/>GlyphRenderer + shared playback loop"]
+    fake[":glyph-fake<br/>no hardware"]
+    nothing[":glyph-nothing<br/>Nothing SDK"]
+
+    app --> data
+    app --> video
+    app --> api
+    data --> model
+    video --> model
+    api --> model
+    fake --> api
+    nothing --> api
+    app -. "fake flavor" .-> fake
+    app -. "nothing flavor" .-> nothing
+```
+
+The app only knows the `GlyphRenderer` interface. Which implementation it gets is decided by
+the build flavor in dependency injection, so everything except `:glyph-nothing` builds and is
+tested without the SDK (that is what CI does). The app keeps its own animation format
+(13×13 brightness values 0–255 per frame, with durations and a loop flag); converting it to
+what the hardware expects is the renderer's job.
 
 | Module           | Purpose                                                              |
 |------------------|----------------------------------------------------------------------|
-| `:app`           | Compose UI, navigation, Hilt wiring, flavors                         |
-| `:core:model`    | Pure Kotlin data classes (animation, frame)                          |
-| `:core:data`     | Storage and serialization *(planned)*                                |
-| `:core:video`    | Video → animation pipeline *(planned)*                               |
+| `:app`           | Compose UI, navigation, notification listener, widget, tile, flavors |
+| `:core:model`    | Pure Kotlin data classes (animation, frame, notification rule)       |
+| `:core:data`     | Room database, DataStore, animation file format                      |
+| `:core:video`    | Video → animation pipeline (crop, downscale, tone mapping, dithering)|
 | `:glyph-api`     | `GlyphRenderer` interface and shared playback logic                  |
 | `:glyph-fake`    | Renderer without hardware, for the emulator, tests and CI            |
 | `:glyph-nothing` | Renderer on top of the Nothing SDK (the only module that uses it)    |
 | `build-logic`    | Gradle convention plugins shared by all modules                      |
+
+Tech: Kotlin, Jetpack Compose (Material 3), MVVM with StateFlow, Hilt, Room, DataStore,
+Coroutines/Flow, kotlinx.serialization, Glance, JUnit + Turbine.
 
 ## Licence
 

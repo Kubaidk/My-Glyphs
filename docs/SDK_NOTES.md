@@ -76,8 +76,14 @@ Diagnostics prints what `render()` returns for single white pixels.
 | max | TBD | TBD | TBD |
 
 ### 6. Background / screen off
-- [ ] Play *Orbiting dot*, press Home: does it keep playing?
-- [ ] Screen off (power button): does it keep playing? For how long?
+Measured 2026-12-11 with the Quick Settings tile (Phase 6), app not in the foreground, no
+foreground service:
+- [x] App in the background (Home), started from the tile: plays.
+- [x] Started from the tile on the lock screen and with the screen off: the matrix lights up,
+      several times in a row (observed by eye; the log kept only one `play` line).
+- [ ] Notification rule firing with the screen off (listener service, Phase 5): TBD
+- [ ] How long a looping animation keeps playing with the screen off / whether the process gets
+      killed: TBD
 - [ ] Does the matrix switch itself off after some time (timeout)? Does
       `setGlyphMatrixTimeout(false)` change that? TBD
 
