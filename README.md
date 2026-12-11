@@ -11,6 +11,13 @@ them from a home-screen widget or a Quick Settings tile.
 > by Nothing.** "Nothing" and "Glyph" are trademarks of their respective owners and are used
 > here only to describe compatibility. The project is **non-commercial**.
 
+| Heartbeat | Pulse | Spinner |
+|:---:|:---:|:---:|
+| ![Heartbeat](docs/media/heartbeat.gif) | ![Pulse](docs/media/pulse.gif) | ![Spinner](docs/media/spinner.gif) |
+
+<sub>The sample animations as the app sends them to the matrix: rendered from the animation
+data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the phone.</sub>
+
 ## Features
 
 - **Library** of animations with live previews, rename, delete, import/export as
@@ -143,6 +150,7 @@ what the hardware expects is the renderer's job.
 | `:glyph-fake`    | Renderer without hardware, for the emulator, tests and CI            |
 | `:glyph-nothing` | Renderer on top of the Nothing SDK (the only module that uses it)    |
 | `build-logic`    | Gradle convention plugins shared by all modules                      |
+| `tools/`         | Helper scripts, e.g. rendering animations to GIFs for this README    |
 
 Tech: Kotlin, Jetpack Compose (Material 3), MVVM with StateFlow, Hilt, Room, DataStore,
 Coroutines/Flow, kotlinx.serialization, Glance, JUnit + Turbine.
