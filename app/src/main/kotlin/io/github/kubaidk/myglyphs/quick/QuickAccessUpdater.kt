@@ -14,13 +14,14 @@ import io.github.kubaidk.myglyphs.di.ApplicationScope
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
  * Keeps the quick-access entry points in sync: refreshes the widget whenever the favourites
- * (or their names) change, and publishes the launcher shortcuts.
+ * or the animation playing from it change, and publishes the launcher shortcuts.
  */
 @Singleton
 class QuickAccessUpdater @Inject constructor(
@@ -30,8 +31,11 @@ class QuickAccessUpdater @Inject constructor(
 ) {
     fun start() {
         scope.launch {
-            player.observeFavorites()
-                .map { list -> list.map { it.id to it.name } }
+            // The widget shows names, previews (updatedAt) and which one is playing.
+            combine(
+                player.observeFavorites().map { list -> list.map { Triple(it.id, it.name, it.updatedAt) } },
+                player.playingId,
+            ) { favorites, playing -> favorites to playing }
                 .distinctUntilChanged()
                 .collect { FavoritesWidget().updateAll(context) }
         }

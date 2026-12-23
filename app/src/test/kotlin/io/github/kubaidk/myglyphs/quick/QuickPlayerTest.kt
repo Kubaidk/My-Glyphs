@@ -77,6 +77,32 @@ class QuickPlayerTest {
     }
 
     @Test
+    fun `widget toggle plays, reports and stops the animation`() = runTest {
+        val saved = animations.add("Loop", looping)
+        val player = player()
+
+        player.toggle(saved.id)
+        advanceTimeBy(150)
+        runCurrent()
+        assertEquals(saved.id, player.playingId.value)
+
+        player.toggle(saved.id)
+        runCurrent()
+        assertTrue(renderer.state.value is PlaybackState.Idle)
+        assertEquals(null, player.playingId.value)
+    }
+
+    @Test
+    fun `finished animation is no longer reported as playing`() = runTest {
+        val saved = animations.add("Once", looping.copy(loop = false))
+        val player = player()
+        player.play(saved.id)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(null, player.playingId.value)
+    }
+
+    @Test
     fun `tile without favourites does nothing`() = runTest {
         assertFalse(player().toggleFavorite())
     }

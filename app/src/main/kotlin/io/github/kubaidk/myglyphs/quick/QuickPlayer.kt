@@ -10,6 +10,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -27,6 +30,11 @@ class QuickPlayer @Inject constructor(
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {
 
+    private val _playingId = MutableStateFlow<String?>(null)
+
+    /** Animation started here that is still on the matrix; the widget highlights it. */
+    val playingId: StateFlow<String?> = _playingId.asStateFlow()
+
     /** Favourite animations that still exist, in favourite order. */
     fun observeFavorites(): Flow<List<SavedAnimation>> =
         combine(favorites.observe(), animations.observeAll()) { ids, all ->
@@ -38,16 +46,27 @@ class QuickPlayer @Inject constructor(
     suspend fun firstFavorite(): SavedAnimation? = observeFavorites().first().firstOrNull()
 
     /**
-     * Widget button: plays [animationId] as saved, so a looping animation keeps going until
-     * [stop] (the widget's Stop button) or another playback replaces it.
-     * A deleted animation (e.g. still on a widget) is skipped. Playback errors end up in
-     * renderer.state; the scope's SupervisorJob keeps them from affecting other playbacks.
+     * Plays [animationId] as saved, so a looping animation keeps going until [stop] or another
+     * playback replaces it. A deleted animation (e.g. still on a widget) is skipped. Playback
+     * errors end up in renderer.state; the scope's SupervisorJob keeps them from affecting
+     * other playbacks.
      */
     fun play(animationId: String) {
         scope.launch {
             val saved = animations.get(animationId) ?: return@launch
-            renderer.play(saved.animation)
+            _playingId.value = animationId
+            try {
+                renderer.play(saved.animation)
+            } finally {
+                // Ended, stopped or replaced (also from the app): no longer ours.
+                _playingId.compareAndSet(animationId, null)
+            }
         }
+    }
+
+    /** Widget item: stops [animationId] if it is the one playing, otherwise plays it. */
+    fun toggle(animationId: String) {
+        if (_playingId.value == animationId && renderer.state.value is PlaybackState.Playing) stop() else play(animationId)
     }
 
     /**
