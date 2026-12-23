@@ -1,5 +1,6 @@
 package io.github.kubaidk.myglyphs.rules
 
+import io.github.kubaidk.myglyphs.core.model.NotificationKind
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,6 +51,35 @@ class RuleMatcherTest {
             rule("d", priority = -3),
         )
         assertEquals("a", RuleMatcher.match(rules, info(), noon)?.id)
+    }
+
+    @Test
+    fun `kind filter tells messages, calls and the rest apart`() {
+        val rules = listOf(
+            rule("dm").copy(kind = NotificationKind.DIRECT_MESSAGE),
+            rule("group").copy(kind = NotificationKind.GROUP_MESSAGE),
+        )
+        assertEquals("dm", RuleMatcher.match(rules, info().copy(kind = NotificationKind.DIRECT_MESSAGE), noon)?.id)
+        assertEquals("group", RuleMatcher.match(rules, info().copy(kind = NotificationKind.GROUP_MESSAGE), noon)?.id)
+        assertNull(RuleMatcher.match(rules, info().copy(kind = NotificationKind.OTHER), noon))
+    }
+
+    @Test
+    fun `sender is matched by name, the title is used when the app gives no sender`() {
+        val rules = listOf(rule("1").copy(sender = "anna"))
+        assertEquals("1", RuleMatcher.match(rules, info(title = "Friends").copy(sender = "Anna B."), noon)?.id)
+        assertEquals("1", RuleMatcher.match(rules, info(title = "Anna"), noon)?.id)
+        assertNull(RuleMatcher.match(rules, info(title = "Anna and others").copy(sender = "Bob"), noon))
+    }
+
+    @Test
+    fun `more specific rule wins at the same priority`() {
+        val anything = rule("a")
+        val dm = rule("b").copy(kind = NotificationKind.DIRECT_MESSAGE)
+        val dmFromAnna = dm.copy(id = "c", sender = "Anna")
+        val info = info().copy(kind = NotificationKind.DIRECT_MESSAGE)
+        assertEquals("c", RuleMatcher.match(listOf(anything, dm, dmFromAnna), info, noon)?.id)
+        assertEquals("a", RuleMatcher.match(listOf(anything.copy(priority = 1), dm, dmFromAnna), info, noon)?.id)
     }
 
     @Test

@@ -28,9 +28,12 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
 - **Video → animation**: pick a video, trim up to 30 s, choose 5–30 fps, then position and zoom
   the circular crop and tune brightness, contrast, gamma and the tone mode (grayscale,
   threshold, ordered dithering, error diffusion) with a live result preview.
-- **Notification rules**: "when app X posts a notification, play animation Y", optionally only
-  for one notification channel or a keyword in the title/text, with priority, repeat count and
-  quiet hours. Notification content is only checked for keywords; it is never stored or logged.
+- **Notification rules**: "when app X posts a notification, play animation Y", separately for
+  direct messages, group messages, incoming calls and everything else, optionally only from one
+  person. Calls loop until you answer, decline, or pick up a face-down phone and look at it.
+  Advanced: keyword, notification channel, priority and quiet hours. Notification content is
+  only used for matching; it is never stored or logged. Which kind a notification is depends
+  on how the app labels it.
 - **Quick access**: a home-screen widget with your favourite animations, a Quick Settings tile
   that plays/stops your first favourite, and launcher shortcuts.
 - **Settings**: global matrix brightness, default video frame rate, a master switch for the
@@ -42,16 +45,17 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
 |----------------------------------------|:-----------------:|:------------:|
 | Playing animations on the Glyph Matrix | ✓                 | ✓            |
 | Library, import/export                 | ✓                 | ✓            |
-| Pixel editor                           | ✓                 | not yet      |
-| Video → animation                      | ✓                 | not yet      |
-| Notification rules                     | ✓                 | not yet      |
+| Pixel editor                           | ✓                 | ✓            |
+| Video → animation                      | ✓                 | ✓            |
+| Notification rules per app             | ✓                 | ✓ (also with the screen off) |
+| Rules for messages, calls and senders  | unit tests only   | not yet      |
 | Quick Settings tile                    | ✓                 | ✓ (also in the background and with the screen off) |
-| Widget, shortcuts                      | ✓                 | not yet      |
-| Settings                               | builds and unit tests pass | not yet |
+| Widget                                 | ✓                 | ✓            |
+| Launcher shortcuts                     | ✓                 | not yet      |
+| Global brightness                      | unit tests only   | ✓            |
 
-Playing from the background works: the tile starts animations with the app closed, on the
-lock screen and with the screen off. Notification rules firing with the screen off are still
-to be checked. Hardware findings are collected in [`docs/SDK_NOTES.md`](docs/SDK_NOTES.md), the
+Playing from the background works: tile and notification rules start animations with the app
+closed and with the screen off. Hardware findings are collected in [`docs/SDK_NOTES.md`](docs/SDK_NOTES.md), the
 roadmap is in [`docs/PLAN.md`](docs/PLAN.md).
 
 No release APK is published yet. The phone version contains Nothing's SDK, which may not be
@@ -102,11 +106,11 @@ The app has two build flavors:
    `.\gradlew installNothingDebug` with the phone connected over USB or wireless debugging.
 2. Open the app and play a sample animation from the library to check that the matrix lights
    up.
-3. For notification rules: open **More → Notification rules → Open settings** and allow
+3. For notification rules: open the **Notifications** tab → **Open settings** and allow
    notification access. If the switch is greyed out (apps installed outside a store), go to
    **App info → ⋮ → Allow restricted settings** first.
 4. For reliable rules, widget and tile, consider turning battery optimisation off for the app
-   (**More → Settings → Open battery settings**).
+   (**Settings** tab → **Open battery settings**).
 5. Add the widget from the home screen's widget list and the tile from the Quick Settings
    edit screen. Both use the animations you mark as favourites in the library.
 

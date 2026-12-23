@@ -1,9 +1,11 @@
 package io.github.kubaidk.myglyphs.rules
 
 import android.app.Notification
+import android.app.Person
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import androidx.core.app.NotificationCompat
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.kubaidk.myglyphs.core.data.AnimationRepository
 import io.github.kubaidk.myglyphs.core.data.RuleRepository
@@ -13,6 +15,7 @@ import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -30,13 +33,16 @@ class GlyphNotificationListener : NotificationListenerService() {
     @Inject lateinit var renderer: GlyphRenderer
     @Inject lateinit var recent: RecentNotifications
     @Inject lateinit var settings: SettingsRepository
+    @Inject lateinit var lookDetector: SensorLookDetector
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var handler: NotificationHandler
 
     override fun onCreate() {
         super.onCreate()
-        handler = NotificationHandler(rules, animations, renderer, settings, Clock.systemDefaultZone(), packageName)
+        handler = NotificationHandler(
+            rules, animations, renderer, settings, lookDetector, Clock.systemDefaultZone(), packageName,
+        )
     }
 
     override fun onListenerConnected() {
@@ -51,6 +57,20 @@ class GlyphNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val notification = sbn.notification
         val flags = notification.flags
+        // Extras come from another app and may be malformed; then it is just not a conversation.
+        val messaging = runCatching {
+            NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
+        }.getOrNull()
+        val traits = NotificationTraits(
+            category = notification.category,
+            isMessaging = messaging != null,
+            isGroupConversation = messaging?.isGroupConversation == true,
+            callType = notification.extras.getInt(NotificationCompat.EXTRA_CALL_TYPE),
+            hasFullScreenIntent = notification.fullScreenIntent != null,
+        )
+        val caller = runCatching {
+            notification.extras.getParcelable(NotificationCompat.EXTRA_CALL_PERSON, Person::class.java)
+        }.getOrNull()
         val info = NotificationInfo(
             key = sbn.key,
             packageName = sbn.packageName,
@@ -60,11 +80,15 @@ class GlyphNotificationListener : NotificationListenerService() {
             isOngoing = sbn.isOngoing,
             isGroupSummary = flags and Notification.FLAG_GROUP_SUMMARY != 0,
             isForegroundService = flags and Notification.FLAG_FOREGROUND_SERVICE != 0,
+            kind = NotificationClassifier.kind(traits),
+            sender = (caller?.name ?: messaging?.messages?.lastOrNull()?.person?.name)?.toString(),
+            isRinging = NotificationClassifier.isRinging(traits),
         )
         if (info.packageName != packageName) {
-            recent.record(info.packageName, info.channelId, Instant.ofEpochMilli(sbn.postTime))
+            recent.record(info.packageName, info.channelId, Instant.ofEpochMilli(sbn.postTime), info.kind)
         }
-        scope.launch {
+        // Undispatched: a call is registered before a following onNotificationRemoved.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             val result = try {
                 handler.onPosted(info)
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -73,9 +97,11 @@ class GlyphNotificationListener : NotificationListenerService() {
                 Log.w(TAG, "handling ${info.packageName} failed", e)
                 return@launch
             }
-            Log.d(TAG, "${info.packageName} [${info.channelId}]: $result")
+            Log.d(TAG, "${info.packageName} [${info.channelId}] ${info.kind}: $result")
         }
     }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) = handler.onRemoved(sbn.key)
 
     override fun onDestroy() {
         scope.cancel()

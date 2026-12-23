@@ -13,13 +13,14 @@ import java.time.Instant
 
 /**
  * Version history (schemas in core/data/schemas, keep every version committed):
- * 1 – animations; 2 – notification rules (added table, automatic migration).
+ * 1 – animations; 2 – notification rules (added table, automatic migration);
+ * 3 – kind and sender of a rule (added columns, automatic migration).
  */
 @Database(
     entities = [AnimationEntity::class, RuleEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 internal abstract class MyGlyphsDatabase : RoomDatabase() {
 

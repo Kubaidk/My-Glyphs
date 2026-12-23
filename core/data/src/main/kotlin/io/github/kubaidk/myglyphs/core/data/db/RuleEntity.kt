@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import io.github.kubaidk.myglyphs.core.model.NotificationKind
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
 
 /** Deleting an animation deletes the rules that play it (CASCADE). */
@@ -31,6 +32,9 @@ internal data class RuleEntity(
     @ColumnInfo(name = "quiet_start") val quietStartMinute: Int?,
     @ColumnInfo(name = "quiet_end") val quietEndMinute: Int?,
     val enabled: Boolean,
+    /** [NotificationKind] name; rules from before version 3 react to anything. */
+    @ColumnInfo(defaultValue = "ANY") val kind: String,
+    val sender: String?,
 )
 
 internal fun RuleEntity.toModel() = NotificationRule(
@@ -44,6 +48,8 @@ internal fun RuleEntity.toModel() = NotificationRule(
     quietStartMinute = quietStartMinute,
     quietEndMinute = quietEndMinute,
     enabled = enabled,
+    kind = NotificationKind.entries.find { it.name == kind } ?: NotificationKind.ANY,
+    sender = sender,
 )
 
 internal fun NotificationRule.toEntity() = RuleEntity(
@@ -57,4 +63,6 @@ internal fun NotificationRule.toEntity() = RuleEntity(
     quietStartMinute = quietStartMinute,
     quietEndMinute = quietEndMinute,
     enabled = enabled,
+    kind = kind.name,
+    sender = sender,
 )

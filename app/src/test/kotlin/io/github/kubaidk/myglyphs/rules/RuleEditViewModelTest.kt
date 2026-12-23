@@ -5,6 +5,7 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import io.github.kubaidk.myglyphs.core.model.Animation
 import io.github.kubaidk.myglyphs.core.model.Frame
+import io.github.kubaidk.myglyphs.core.model.NotificationKind
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
 import io.github.kubaidk.myglyphs.testing.FakeAnimationRepository
 import io.github.kubaidk.myglyphs.testing.FakeRuleRepository
@@ -110,18 +111,49 @@ class RuleEditViewModelTest {
 
     @Test
     fun `picking a recent notification fills in its channel, picking another app clears it`() = runTest {
-        recent.record("chat", "messages", Instant.EPOCH)
+        recent.record("chat", "likes", Instant.EPOCH, NotificationKind.OTHER)
         val vm = viewModel()
         vm.uiState.test {
             val state = awaitState { !it.isLoading && it.recentSources.isNotEmpty() }
-            assertEquals(RecentChoice("chat", "Chat", "messages"), state.recentSources.single())
+            val choice = RecentChoice("chat", "Chat", "likes", NotificationKind.OTHER)
+            assertEquals(choice, state.recentSources.single())
 
-            vm.selectApp("chat", "messages")
-            awaitState { it.form.channelId == "messages" }
+            vm.selectRecent(choice)
+            assertEquals(NotificationKind.OTHER, awaitState { it.form.channelId == "likes" }.form.kind)
             vm.selectApp("mail")
             assertEquals("", awaitState { it.form.packageName == "mail" }.form.channelId)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `picking a recent message takes over the kind but not the per-chat channel`() = runTest {
+        val vm = viewModel()
+        vm.uiState.test {
+            vm.selectRecent(RecentChoice("chat", "Chat", "chat-with-anna", NotificationKind.DIRECT_MESSAGE))
+            val form = awaitState { it.form.packageName == "chat" }.form
+            assertEquals(NotificationKind.DIRECT_MESSAGE, form.kind)
+            assertEquals("", form.channelId)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `kind and sender are saved and loaded`() = runTest {
+        val anim = animation()
+        rules.save(NotificationRule("r1", "chat", anim.id, kind = NotificationKind.CALL, sender = "Mom"))
+        val vm = viewModel("r1")
+        vm.uiState.test {
+            val form = awaitState { !it.isLoading && it.animations.isNotEmpty() }.form
+            assertEquals(NotificationKind.CALL, form.kind)
+            assertEquals("Mom", form.sender)
+            vm.update { it.copy(kind = NotificationKind.GROUP_MESSAGE, sender = " Dad ") }
+            awaitState { it.form.kind == NotificationKind.GROUP_MESSAGE }
+            cancelAndIgnoreRemainingEvents()
+        }
+        vm.save()
+        assertEquals(NotificationKind.GROUP_MESSAGE, rules.items.value.single().kind)
+        assertEquals("Dad", rules.items.value.single().sender)
     }
 
     @Test

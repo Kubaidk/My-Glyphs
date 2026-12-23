@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.kubaidk.myglyphs.core.data.AnimationRepository
 import io.github.kubaidk.myglyphs.core.data.RuleRepository
+import io.github.kubaidk.myglyphs.core.model.Animation
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,7 @@ data class RuleItem(
     val rule: NotificationRule,
     val appLabel: String,
     val animationName: String?,
+    val animation: Animation? = null,
 )
 
 data class RulesUiState(
@@ -44,9 +46,13 @@ class RulesViewModel @Inject constructor(
         animations.observeAll(),
         accessGranted,
     ) { ruleList, animationList, granted ->
-        val names = animationList.associate { it.id to it.name }
+        val byId = animationList.associateBy { it.id }
         RulesUiState(
-            rules = ruleList.map { RuleItem(it, apps.label(it.packageName), names[it.animationId]) },
+            // Rules of one app next to each other, in priority order within the app.
+            rules = ruleList.map { rule ->
+                val saved = byId[rule.animationId]
+                RuleItem(rule, apps.label(rule.packageName), saved?.name, saved?.animation)
+            }.sortedBy { it.appLabel.lowercase() },
             isLoading = false,
             accessGranted = granted,
         )

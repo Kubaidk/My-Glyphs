@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.kubaidk.myglyphs.core.data.AnimationRepository
 import io.github.kubaidk.myglyphs.core.data.RuleRepository
+import io.github.kubaidk.myglyphs.core.model.Animation
+import io.github.kubaidk.myglyphs.core.model.NotificationKind
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +39,8 @@ data class RuleForm(
     val quietStartMinute: Int = DEFAULT_QUIET_START,
     val quietEndMinute: Int = DEFAULT_QUIET_END,
     val enabled: Boolean = true,
+    val kind: NotificationKind = NotificationKind.ANY,
+    val sender: String = "",
 ) {
     companion object {
         const val DEFAULT_QUIET_START = 22 * 60
@@ -44,10 +48,15 @@ data class RuleForm(
     }
 }
 
-data class AnimationChoice(val id: String, val name: String)
+data class AnimationChoice(val id: String, val name: String, val animation: Animation)
 
-/** An app + channel that recently notified, offered as a quick pick (fills in the channel). */
-data class RecentChoice(val packageName: String, val label: String, val channelId: String?)
+/** A recent notification, offered as a quick pick (fills in the channel and the kind). */
+data class RecentChoice(
+    val packageName: String,
+    val label: String,
+    val channelId: String?,
+    val kind: NotificationKind,
+)
 
 data class RuleEditUiState(
     val isLoading: Boolean = true,
@@ -91,7 +100,7 @@ class RuleEditViewModel @Inject constructor(
 
     // App labels come from PackageManager, so they are resolved off the main thread.
     private val recentChoices = recent.sources
-        .map { list -> list.map { RecentChoice(it.packageName, appCatalog.label(it.packageName), it.channelId) } }
+        .map { list -> list.map { RecentChoice(it.packageName, appCatalog.label(it.packageName), it.channelId, it.kind) } }
         .flowOn(Dispatchers.Default)
 
     val uiState: StateFlow<RuleEditUiState> = combine(
@@ -105,7 +114,7 @@ class RuleEditViewModel @Inject constructor(
             isLoading = !loaded,
             isNew = ruleId == null,
             form = form,
-            animations = animationList.map { AnimationChoice(it.id, it.name) },
+            animations = animationList.map { AnimationChoice(it.id, it.name, it.animation) },
             recentSources = recentList,
             apps = appList,
         )
@@ -127,6 +136,8 @@ class RuleEditViewModel @Inject constructor(
                     quietStartMinute = rule.quietStartMinute ?: RuleForm.DEFAULT_QUIET_START,
                     quietEndMinute = rule.quietEndMinute ?: RuleForm.DEFAULT_QUIET_END,
                     enabled = rule.enabled,
+                    kind = rule.kind,
+                    sender = rule.sender.orEmpty(),
                 )
             }
             loaded.value = true
@@ -140,18 +151,31 @@ class RuleEditViewModel @Inject constructor(
         }
     }
 
-    /** [channelId] = null keeps the channel field unless the app changes. */
-    fun selectApp(packageName: String, channelId: String? = null) {
+    /**
+     * [channelId] = null keeps the channel field unless the app changes; [kind] = null keeps
+     * the kind.
+     */
+    fun selectApp(packageName: String, channelId: String? = null, kind: NotificationKind? = null) {
         viewModelScope.launch {
             val label = labelOf(packageName)
             _form.update {
                 val channel = channelId ?: if (it.packageName == packageName) it.channelId else ""
-                it.copy(packageName = packageName, appLabel = label, channelId = channel)
+                it.copy(packageName = packageName, appLabel = label, channelId = channel, kind = kind ?: it.kind)
             }
         }
     }
 
-    fun update(transform: (RuleForm) -> RuleForm) {
+    /**
+     * Messages and calls take over only the kind: chat apps may use one channel per
+     * conversation, which would silently limit the rule to a single chat.
+     */
+    fun selectRecent(choice: RecentChoice) = selectApp(
+        packageName = choice.packageName,
+        channelId = choice.channelId.orEmpty().takeIf { choice.kind == NotificationKind.OTHER }.orEmpty(),
+        kind = choice.kind,
+    )
+
+    fun update(transform:(RuleForm) -> RuleForm) {
         _form.update { current ->
             transform(current).let {
                 it.copy(
@@ -178,6 +202,9 @@ class RuleEditViewModel @Inject constructor(
             quietStartMinute = f.quietStartMinute.takeIf { f.quietHours },
             quietEndMinute = f.quietEndMinute.takeIf { f.quietHours },
             enabled = f.enabled,
+            kind = f.kind,
+            // "Everything else" has no sender; the field is hidden for it.
+            sender = f.sender.trim().ifEmpty { null }.takeIf { f.kind != NotificationKind.OTHER },
         )
         viewModelScope.launch {
             rules.save(rule)

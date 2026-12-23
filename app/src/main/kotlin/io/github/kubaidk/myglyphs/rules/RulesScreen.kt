@@ -44,7 +44,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kubaidk.myglyphs.R
+import io.github.kubaidk.myglyphs.core.model.NotificationKind
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
+import io.github.kubaidk.myglyphs.ui.AnimatedMatrixPreview
 import io.github.kubaidk.myglyphs.ui.Hint
 import io.github.kubaidk.myglyphs.ui.TabHeader
 import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
@@ -153,9 +155,19 @@ private fun RuleCard(item: RuleItem, onClick: () -> Unit, onSetEnabled: (Boolean
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            AppIcon(rule.packageName, Modifier.size(40.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(item.appLabel, style = MaterialTheme.typography.titleMedium)
+                val kind = stringResource(rule.kind.labelRes())
+                Text(
+                    rule.sender?.let { stringResource(R.string.rules_kind_from, kind, it) } ?: kind,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
                 Text(
                     item.animationName?.let { stringResource(R.string.rules_plays, it) }
                         ?: stringResource(R.string.rules_animation_missing),
@@ -170,6 +182,7 @@ private fun RuleCard(item: RuleItem, onClick: () -> Unit, onSetEnabled: (Boolean
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            item.animation?.let { AnimatedMatrixPreview(it, Modifier.size(48.dp)) }
             Switch(checked = rule.enabled, onCheckedChange = onSetEnabled)
         }
     }
@@ -180,7 +193,8 @@ private fun ruleDetails(rule: NotificationRule): String? {
     val parts = buildList {
         rule.channelId?.let { add(stringResource(R.string.rules_detail_channel, it)) }
         rule.keyword?.let { add(stringResource(R.string.rules_detail_keyword, it)) }
-        if (rule.repeatCount > 1) add(pluralStringResource(R.plurals.rules_detail_repeat, rule.repeatCount, rule.repeatCount))
+        // Calls loop until they end, whatever the repeat count says.
+        if (rule.repeatCount > 1 && rule.kind != NotificationKind.CALL) add(pluralStringResource(R.plurals.rules_detail_repeat, rule.repeatCount, rule.repeatCount))
         if (rule.priority != 0) add(stringResource(R.string.rules_detail_priority, rule.priority))
         val start = rule.quietStartMinute
         val end = rule.quietEndMinute

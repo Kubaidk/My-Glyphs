@@ -9,6 +9,8 @@ package io.github.kubaidk.myglyphs.core.model
  * @param repeatCount how many times the animation is played, 1..[MAX_REPEAT]
  * @param quietStartMinute start of quiet hours in minutes after midnight (local time), or null
  * @param quietEndMinute end of quiet hours (exclusive); may be before the start (over midnight)
+ * @param kind only this kind of notification, e.g. direct messages
+ * @param sender only messages/calls from a person whose name contains it (case-insensitive)
  */
 data class NotificationRule(
     val id: String,
@@ -21,6 +23,8 @@ data class NotificationRule(
     val quietStartMinute: Int? = null,
     val quietEndMinute: Int? = null,
     val enabled: Boolean = true,
+    val kind: NotificationKind = NotificationKind.ANY,
+    val sender: String? = null,
 ) {
     init {
         require(packageName.isNotBlank()) { "Package must not be blank" }
@@ -31,6 +35,7 @@ data class NotificationRule(
         quietStartMinute?.let { require(it in 0 until MINUTES_PER_DAY) { "Invalid quiet hours start" } }
         quietEndMinute?.let { require(it in 0 until MINUTES_PER_DAY) { "Invalid quiet hours end" } }
         require(keyword == null || keyword.isNotBlank()) { "Keyword must be null or not blank" }
+        require(sender == null || sender.isNotBlank()) { "Sender must be null or not blank" }
     }
 
     val hasQuietHours: Boolean get() = quietStartMinute != null
