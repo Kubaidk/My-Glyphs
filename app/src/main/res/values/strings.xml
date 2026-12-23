@@ -14,12 +14,20 @@
     <!-- Create -->
     <string name="create_title">Create</string>
     <string name="create_subtitle">Make a new animation for the matrix.</string>
+    <string name="create_gallery_title">Ready-made</string>
+    <string name="create_gallery_text">Envelope, ringing phone, bell, heart and more</string>
     <string name="create_draw_title">Draw</string>
     <string name="create_draw_text">Paint it frame by frame on the 13×13 matrix</string>
     <string name="create_video_title">From a video</string>
     <string name="create_video_text">Trim, crop and convert any video</string>
     <string name="create_gif_title">From a GIF</string>
     <string name="create_gif_text">Keeps the timing of its frames; small pixel art works best</string>
+
+    <!-- Gallery -->
+    <string name="gallery_title">Ready-made</string>
+    <string name="gallery_hint">Try them on the matrix and add the ones you like. In the library you can edit them and use them for notifications.</string>
+    <string name="gallery_add">Add to library</string>
+    <string name="gallery_added">In library</string>
 
     <!-- Library -->
     <string name="library_import">Import a file</string>

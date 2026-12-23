@@ -35,6 +35,7 @@ import io.github.kubaidk.myglyphs.create.CreateScreen
 import io.github.kubaidk.myglyphs.debug.SdkTestScreen
 import io.github.kubaidk.myglyphs.editor.EditorScreen
 import io.github.kubaidk.myglyphs.editor.EditorViewModel
+import io.github.kubaidk.myglyphs.gallery.GalleryScreen
 import io.github.kubaidk.myglyphs.library.LibraryScreen
 import io.github.kubaidk.myglyphs.quick.DeepLinks
 import io.github.kubaidk.myglyphs.rules.RuleEditScreen
@@ -51,6 +52,7 @@ private object Routes {
     const val RULES = "rules"
     const val SETTINGS = "settings"
     const val SDK_TEST = "sdk-test"
+    const val GALLERY = "gallery"
     const val EDITOR = "editor?${EditorViewModel.ARG_ID}={${EditorViewModel.ARG_ID}}"
     const val VIDEO = "video/{${VideoViewModel.ARG_URI}}"
     const val RULE_EDIT = "rule?${RuleEditViewModel.ARG_ID}={${RuleEditViewModel.ARG_ID}}"
@@ -106,6 +108,7 @@ fun MyGlyphsNavHost(shared: SharedContent? = null) {
             }
             composable(Routes.CREATE) {
                 CreateScreen(
+                    onOpenGallery = { navController.navigate(Routes.GALLERY) },
                     onDraw = { navController.navigate(Routes.editor(null)) },
                     onMediaPicked = { uri -> navController.navigate(Routes.video(uri)) },
                 )
@@ -127,6 +130,9 @@ fun MyGlyphsNavHost(shared: SharedContent? = null) {
                 ),
             ) {
                 RuleEditScreen(onClose = { navController.popBackStack() })
+            }
+            composable(Routes.GALLERY) {
+                GalleryScreen(onClose = { navController.popBackStack() })
             }
             composable(Routes.VIDEO) {
                 VideoScreen(onClose = { navController.popBackStack() })

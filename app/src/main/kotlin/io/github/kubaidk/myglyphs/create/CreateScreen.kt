@@ -35,12 +35,13 @@ import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
 
 /** Bottom-bar tab with the ways to make a new animation. */
 @Composable
-fun CreateScreen(onDraw: () -> Unit, onMediaPicked: (uri: String) -> Unit) {
+fun CreateScreen(onOpenGallery: () -> Unit, onDraw: () -> Unit, onMediaPicked: (uri: String) -> Unit) {
     // The picker runs here, so the conversion screen only opens once a file was actually chosen.
     val mediaLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let { onMediaPicked(it.toString()) }
     }
     CreateContent(
+        onOpenGallery = onOpenGallery,
         onDraw = onDraw,
         onPickVideo = {
             mediaLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
@@ -53,7 +54,12 @@ fun CreateScreen(onDraw: () -> Unit, onMediaPicked: (uri: String) -> Unit) {
 }
 
 @Composable
-private fun CreateContent(onDraw: () -> Unit, onPickVideo: () -> Unit, onPickGif: () -> Unit) {
+private fun CreateContent(
+    onOpenGallery: () -> Unit,
+    onDraw: () -> Unit,
+    onPickVideo: () -> Unit,
+    onPickGif: () -> Unit,
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -63,6 +69,7 @@ private fun CreateContent(onDraw: () -> Unit, onPickVideo: () -> Unit, onPickGif
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TabHeader(stringResource(R.string.create_title), subtitle = stringResource(R.string.create_subtitle))
+        CreateOption(R.drawable.ic_glyph_dots, R.string.create_gallery_title, R.string.create_gallery_text, onOpenGallery)
         CreateOption(R.drawable.ic_draw, R.string.create_draw_title, R.string.create_draw_text, onDraw)
         CreateOption(R.drawable.ic_video, R.string.create_video_title, R.string.create_video_text, onPickVideo)
         CreateOption(R.drawable.ic_gif, R.string.create_gif_title, R.string.create_gif_text, onPickGif)
@@ -101,5 +108,5 @@ private fun CreateOption(@DrawableRes icon: Int, title: Int, text: Int, onClick:
 @Preview(showBackground = true, backgroundColor = 0xFF000000)
 @Composable
 private fun CreateContentPreview() {
-    MyGlyphsTheme { CreateContent(onDraw = {}, onPickVideo = {}, onPickGif = {}) }
+    MyGlyphsTheme { CreateContent(onOpenGallery = {}, onDraw = {}, onPickVideo = {}, onPickGif = {}) }
 }
