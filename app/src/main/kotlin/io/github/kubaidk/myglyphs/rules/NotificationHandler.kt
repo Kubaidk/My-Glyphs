@@ -18,12 +18,33 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** What happened with a notification; logged by the service (no notification content). */
 sealed interface HandleResult {
-    data class Ignored(val reason: String) : HandleResult
+    data class Ignored(val reason: IgnoreReason) : HandleResult
     data object NoRule : HandleResult
     data class CoolingDown(val ruleId: String) : HandleResult
     data class AnimationMissing(val ruleId: String) : HandleResult
     data class Played(val ruleId: String, val repeats: Int) : HandleResult
     data class Rang(val ruleId: String, val end: RingEnd) : HandleResult
+}
+
+/** Why a notification was not even matched against the rules. */
+enum class IgnoreReason {
+    OWN_NOTIFICATION,
+    ONGOING,
+    GROUP_SUMMARY,
+    FOREGROUND_SERVICE,
+    RULES_DISABLED,
+
+    /** Another notification came while a call was ringing. */
+    CALL_IN_PROGRESS,
+
+    /** Outgoing or answered call. */
+    CALL_NOT_RINGING,
+
+    /** The app updated the notification of the ringing call. */
+    ALREADY_RINGING,
+
+    /** The user already looked at the phone, or the time limit passed. */
+    CALL_ALREADY_HANDLED,
 }
 
 /** Why the animation of an incoming call ended. */
@@ -61,15 +82,15 @@ class NotificationHandler(
      * undispatched, a quick [onRemoved] cannot get ahead of it.
      */
     suspend fun onPosted(info: NotificationInfo): HandleResult {
-        if (info.packageName == ownPackage) return HandleResult.Ignored("own notification")
+        if (info.packageName == ownPackage) return HandleResult.Ignored(IgnoreReason.OWN_NOTIFICATION)
         if (info.kind == NotificationKind.CALL) return onCall(info)
         when {
-            info.isOngoing -> return HandleResult.Ignored("ongoing")
-            info.isGroupSummary -> return HandleResult.Ignored("group summary")
-            info.isForegroundService -> return HandleResult.Ignored("foreground service")
-            synchronized(lock) { ringing != null } -> return HandleResult.Ignored("a call is ringing")
+            info.isOngoing -> return HandleResult.Ignored(IgnoreReason.ONGOING)
+            info.isGroupSummary -> return HandleResult.Ignored(IgnoreReason.GROUP_SUMMARY)
+            info.isForegroundService -> return HandleResult.Ignored(IgnoreReason.FOREGROUND_SERVICE)
+            synchronized(lock) { ringing != null } -> return HandleResult.Ignored(IgnoreReason.CALL_IN_PROGRESS)
         }
-        if (!settings.observe().first().rulesEnabled) return HandleResult.Ignored("rules disabled")
+        if (!settings.observe().first().rulesEnabled) return HandleResult.Ignored(IgnoreReason.RULES_DISABLED)
         val rule = matchingRule(info) ?: return HandleResult.NoRule
 
         val nowMs = clock.instant().toEpochMilli()
@@ -99,15 +120,15 @@ class NotificationHandler(
             when {
                 !info.isRinging -> {
                     current?.takeIf { it.key == info.key }?.end?.complete(RingEnd.ANSWERED)
-                    return HandleResult.Ignored("call not ringing")
+                    return HandleResult.Ignored(IgnoreReason.CALL_NOT_RINGING)
                 }
-                current != null -> return HandleResult.Ignored("already ringing")
-                info.key in finishedCalls -> return HandleResult.Ignored("call already handled")
+                current != null -> return HandleResult.Ignored(IgnoreReason.ALREADY_RINGING)
+                info.key in finishedCalls -> return HandleResult.Ignored(IgnoreReason.CALL_ALREADY_HANDLED)
             }
             Ringing(info.key).also { ringing = it }
         }
         try {
-            if (!settings.observe().first().rulesEnabled) return HandleResult.Ignored("rules disabled")
+            if (!settings.observe().first().rulesEnabled) return HandleResult.Ignored(IgnoreReason.RULES_DISABLED)
             val rule = matchingRule(info) ?: return HandleResult.NoRule
             val saved = animations.get(rule.animationId) ?: return HandleResult.AnimationMissing(rule.id)
             val end = ring(call, saved.animation.copy(loop = true))

@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,8 +49,12 @@ import io.github.kubaidk.myglyphs.core.model.NotificationKind
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
 import io.github.kubaidk.myglyphs.ui.AnimatedMatrixPreview
 import io.github.kubaidk.myglyphs.ui.Hint
+import io.github.kubaidk.myglyphs.ui.SectionCard
 import io.github.kubaidk.myglyphs.ui.TabHeader
 import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 fun RulesScreen(
@@ -128,7 +133,55 @@ private fun RulesContent(
                 onSetEnabled = { onSetEnabled(item.rule.id, it) },
             )
         }
+        if (state.accessGranted == true) {
+            item { ReactionsCard(state.reactions) }
+        }
     }
+}
+
+/** Answers "why did it (not) play?" without a computer and logcat. */
+@Composable
+private fun ReactionsCard(reactions: List<ReactionItem>) {
+    SectionCard(stringResource(R.string.reactions_title)) {
+        if (reactions.isEmpty()) Hint(stringResource(R.string.reactions_empty))
+        reactions.forEach { item ->
+            val reaction = item.reaction
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AppIcon(reaction.packageName, Modifier.size(28.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.reactions_app_kind, item.appLabel, stringResource(reaction.kind.labelRes())),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    val outcome = stringResource(reaction.outcome.textRes())
+                    Hint(if (reaction.count > 1) stringResource(R.string.reactions_repeated, outcome, reaction.count) else outcome)
+                }
+                Hint(timeFormat.format(reaction.at.atZone(ZoneId.systemDefault())))
+            }
+        }
+    }
+}
+
+private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+
+@StringRes
+private fun ReactionOutcome.textRes(): Int = when (this) {
+    ReactionOutcome.PLAYED -> R.string.reaction_played
+    ReactionOutcome.CALL_ANSWERED -> R.string.reaction_call_answered
+    ReactionOutcome.CALL_ENDED -> R.string.reaction_call_ended
+    ReactionOutcome.CALL_LOOKED_AT -> R.string.reaction_call_looked_at
+    ReactionOutcome.CALL_STOPPED -> R.string.reaction_call_stopped
+    ReactionOutcome.CALL_TIMEOUT -> R.string.reaction_call_timeout
+    ReactionOutcome.CALL_NOT_RINGING -> R.string.reaction_call_not_ringing
+    ReactionOutcome.NO_RULE -> R.string.reaction_no_rule
+    ReactionOutcome.COOLING_DOWN -> R.string.reaction_cooling_down
+    ReactionOutcome.ANIMATION_MISSING -> R.string.reaction_animation_missing
+    ReactionOutcome.RULES_DISABLED -> R.string.reaction_rules_disabled
+    ReactionOutcome.CALL_IN_PROGRESS -> R.string.reaction_call_in_progress
 }
 
 @Composable

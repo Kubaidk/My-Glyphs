@@ -87,7 +87,7 @@ class NotificationHandlerTest {
     fun `master switch off ignores every notification`() = runTest {
         ruleFor("chat")
         settings.setRulesEnabled(false)
-        assertEquals(HandleResult.Ignored("rules disabled"), handler.onPosted(info()))
+        assertEquals(HandleResult.Ignored(IgnoreReason.RULES_DISABLED), handler.onPosted(info()))
         assertEquals(0, renderer.renderedFrameCount)
     }
 
@@ -124,7 +124,7 @@ class NotificationHandlerTest {
         val result = ring()
         assertTrue(result.isActive)
         assertTrue(renderer.state.value is PlaybackState.Playing)
-        assertEquals(HandleResult.Ignored("already ringing"), handler.onPosted(call))
+        assertEquals(HandleResult.Ignored(IgnoreReason.ALREADY_RINGING), handler.onPosted(call))
 
         handler.onRemoved(call.key)
         assertEquals(HandleResult.Rang(rule.id, RingEnd.REMOVED), result.await())
@@ -146,7 +146,7 @@ class NotificationHandlerTest {
         look.complete(Unit)
         assertEquals(HandleResult.Rang(rule.id, RingEnd.LOOKED_AT), result.await())
         assertTrue(renderer.state.value is PlaybackState.Idle)
-        assertEquals(HandleResult.Ignored("call already handled"), handler.onPosted(call))
+        assertEquals(HandleResult.Ignored(IgnoreReason.CALL_ALREADY_HANDLED), handler.onPosted(call))
 
         handler.onRemoved(call.key)
         assertTrue("the next call plays again", handler.onPosted(call) is HandleResult.Rang)
@@ -163,7 +163,7 @@ class NotificationHandlerTest {
         ruleFor("phone")
         ruleFor("chat")
         val result = ring()
-        assertEquals(HandleResult.Ignored("a call is ringing"), handler.onPosted(info()))
+        assertEquals(HandleResult.Ignored(IgnoreReason.CALL_IN_PROGRESS), handler.onPosted(info()))
         assertTrue(result.isActive)
         handler.onRemoved(call.key)
         result.await()

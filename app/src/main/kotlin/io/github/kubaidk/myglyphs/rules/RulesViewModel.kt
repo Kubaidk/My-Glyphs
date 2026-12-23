@@ -24,8 +24,12 @@ data class RuleItem(
     val animation: Animation? = null,
 )
 
+data class ReactionItem(val reaction: Reaction, val appLabel: String)
+
 data class RulesUiState(
     val rules: List<RuleItem> = emptyList(),
+    /** What happened with the latest notifications, most recent first. */
+    val reactions: List<ReactionItem> = emptyList(),
     val isLoading: Boolean = true,
     /** Null until checked; the screen re-checks on every resume (the user returns from Settings). */
     val accessGranted: Boolean? = null,
@@ -37,6 +41,7 @@ class RulesViewModel @Inject constructor(
     animations: AnimationRepository,
     private val access: NotificationAccess,
     private val apps: AppCatalog,
+    reactionLog: ReactionLog,
 ) : ViewModel() {
 
     private val accessGranted = MutableStateFlow<Boolean?>(null)
@@ -45,7 +50,8 @@ class RulesViewModel @Inject constructor(
         rules.observeAll(),
         animations.observeAll(),
         accessGranted,
-    ) { ruleList, animationList, granted ->
+        reactionLog.reactions,
+    ) { ruleList, animationList, granted, reactions ->
         val byId = animationList.associateBy { it.id }
         RulesUiState(
             // Rules of one app next to each other, in priority order within the app.
@@ -53,6 +59,7 @@ class RulesViewModel @Inject constructor(
                 val saved = byId[rule.animationId]
                 RuleItem(rule, apps.label(rule.packageName), saved?.name, saved?.animation)
             }.sortedBy { it.appLabel.lowercase() },
+            reactions = reactions.map { ReactionItem(it, apps.label(it.packageName)) },
             isLoading = false,
             accessGranted = granted,
         )

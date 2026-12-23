@@ -39,7 +39,8 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
   person. Calls loop until you answer, decline, or pick up a face-down phone and look at it.
   Advanced: keyword, notification channel, priority and quiet hours. Notification content is
   only used for matching; it is never stored or logged. Which kind a notification is depends
-  on how the app labels it.
+  on how the app labels it; the list of latest reactions shows that and why a rule did or did
+  not play.
 - **Quick access**: a home-screen widget with your favourite animations, a Quick Settings tile
   that plays/stops your first favourite, and launcher shortcuts.
 - **Settings**: global matrix brightness, default video frame rate, a master switch for the

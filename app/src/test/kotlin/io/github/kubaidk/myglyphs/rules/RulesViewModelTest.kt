@@ -4,10 +4,12 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import io.github.kubaidk.myglyphs.core.model.Animation
 import io.github.kubaidk.myglyphs.core.model.Frame
+import io.github.kubaidk.myglyphs.core.model.NotificationKind
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
 import io.github.kubaidk.myglyphs.testing.FakeAnimationRepository
 import io.github.kubaidk.myglyphs.testing.FakeRuleRepository
 import io.github.kubaidk.myglyphs.testing.cancelAndJoinScope
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -26,7 +28,8 @@ class RulesViewModelTest {
     private val rules = FakeRuleRepository()
     private val animations = FakeAnimationRepository()
     private var granted = false
-    private val vm by lazy { RulesViewModel(rules, animations, { granted }, FakeAppCatalog()) }
+    private val log = ReactionLog()
+    private val vm by lazy { RulesViewModel(rules, animations, { granted }, FakeAppCatalog(), log) }
 
     @Before
     fun setUp() {
@@ -54,6 +57,18 @@ class RulesViewModelTest {
             val item = awaitState { it.rules.isNotEmpty() }.rules.single()
             assertEquals("Chat", item.appLabel)
             assertEquals("Heartbeat", item.animationName)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `reactions are shown with the app label as they come`() = runTest {
+        vm.uiState.test {
+            awaitState { !it.isLoading }
+            log.record("chat", NotificationKind.GROUP_MESSAGE, HandleResult.NoRule, Instant.EPOCH)
+            val item = awaitState { it.reactions.isNotEmpty() }.reactions.single()
+            assertEquals("Chat", item.appLabel)
+            assertEquals(ReactionOutcome.NO_RULE, item.reaction.outcome)
             cancelAndIgnoreRemainingEvents()
         }
     }

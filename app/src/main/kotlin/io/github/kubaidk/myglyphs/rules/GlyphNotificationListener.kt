@@ -32,6 +32,7 @@ class GlyphNotificationListener : NotificationListenerService() {
     @Inject lateinit var animations: AnimationRepository
     @Inject lateinit var renderer: GlyphRenderer
     @Inject lateinit var recent: RecentNotifications
+    @Inject lateinit var reactions: ReactionLog
     @Inject lateinit var settings: SettingsRepository
     @Inject lateinit var lookDetector: SensorLookDetector
 
@@ -97,6 +98,7 @@ class GlyphNotificationListener : NotificationListenerService() {
                 Log.w(TAG, "handling ${info.packageName} failed", e)
                 return@launch
             }
+            reactions.record(info.packageName, info.kind, result, Instant.now())
             Log.d(TAG, "${info.packageName} [${info.channelId}] ${info.kind}: $result")
         }
     }
