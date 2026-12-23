@@ -9,6 +9,7 @@ import io.github.kubaidk.myglyphs.core.model.NotificationKind
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
 import io.github.kubaidk.myglyphs.testing.FakeAnimationRepository
 import io.github.kubaidk.myglyphs.testing.FakeRuleRepository
+import io.github.kubaidk.myglyphs.testing.cancelAndJoinScope
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,11 +44,15 @@ class RuleEditViewModelTest {
 
     @After
     fun tearDown() {
+        created.forEach { it.cancelAndJoinScope() }
         Dispatchers.resetMain()
     }
 
+    private val created = mutableListOf<RuleEditViewModel>()
+
     private fun viewModel(id: String? = null) =
         RuleEditViewModel(SavedStateHandle(mapOf(RuleEditViewModel.ARG_ID to id)), rules, animations, recent, FakeAppCatalog())
+            .also { created += it }
 
     private suspend fun ReceiveTurbine<RuleEditUiState>.awaitState(predicate: (RuleEditUiState) -> Boolean): RuleEditUiState {
         while (true) {

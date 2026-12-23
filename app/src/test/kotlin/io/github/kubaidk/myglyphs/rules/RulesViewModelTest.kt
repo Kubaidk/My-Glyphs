@@ -7,6 +7,7 @@ import io.github.kubaidk.myglyphs.core.model.Frame
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
 import io.github.kubaidk.myglyphs.testing.FakeAnimationRepository
 import io.github.kubaidk.myglyphs.testing.FakeRuleRepository
+import io.github.kubaidk.myglyphs.testing.cancelAndJoinScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -34,6 +35,7 @@ class RulesViewModelTest {
 
     @After
     fun tearDown() {
+        vm.cancelAndJoinScope()
         Dispatchers.resetMain()
     }
 

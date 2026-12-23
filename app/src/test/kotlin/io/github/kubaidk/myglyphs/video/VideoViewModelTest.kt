@@ -12,6 +12,7 @@ import io.github.kubaidk.myglyphs.core.video.VideoReadException
 import io.github.kubaidk.myglyphs.glyph.fake.FakeGlyphRenderer
 import io.github.kubaidk.myglyphs.testing.FakeAnimationRepository
 import io.github.kubaidk.myglyphs.testing.FakeSettingsRepository
+import io.github.kubaidk.myglyphs.testing.cancelAndJoinScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,10 +65,16 @@ class VideoViewModelTest {
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        created.forEach { it.cancelAndJoinScope() }
+        Dispatchers.resetMain()
+    }
+
+    private val created = mutableListOf<VideoViewModel>()
 
     private fun viewModel() =
         VideoViewModel(SavedStateHandle(mapOf(VideoViewModel.ARG_URI to "content://video")), source, repository, renderer, settings)
+            .also { created += it }
 
     private fun runVmTest(body: suspend TestScope.() -> Unit) = runTest {
         try {
