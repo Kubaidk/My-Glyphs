@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
+import android.os.PowerManager
 import android.util.Log
 import com.nothing.ketchum.Common
 import com.nothing.ketchum.Glyph
@@ -109,7 +110,28 @@ class NothingGlyphRenderer(context: Context) : FrameLoopRenderer() {
         connection.value = Connection.Disconnected
     }
 
-    override suspend fun play(animation: Animation) {
+    override suspend fun play(animation: Animation) = keepingCpuAwake(animation) {
+        connectAndPlay(animation)
+    }
+
+    /**
+     * With the screen off the CPU goes to sleep within seconds and the animation freezes. The
+     * timeout keeps an endless loop from draining the battery; it then runs only while
+     * something else keeps the phone awake.
+     */
+    private suspend fun keepingCpuAwake(animation: Animation, block: suspend () -> Unit) {
+        val playbackMs = if (animation.loop) MAX_LOOP_AWAKE_MS else animation.frames.sumOf { it.durationMs }
+        val wakeLock = appContext.getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MyGlyphs:playback")
+        wakeLock.acquire(CONNECT_TIMEOUT_MS + playbackMs.coerceAtMost(MAX_AWAKE_MS))
+        try {
+            block()
+        } finally {
+            if (wakeLock.isHeld) wakeLock.release()
+        }
+    }
+
+    private suspend fun connectAndPlay(animation: Animation) {
         if (!awaitConnection()) {
             Log.w(TAG, "play skipped, not connected: ${connection.value}")
             return
@@ -117,7 +139,7 @@ class NothingGlyphRenderer(context: Context) : FrameLoopRenderer() {
         Log.d(TAG, "play ${animation.frames.size} frame(s), loop=${animation.loop}, mode=$mode")
         withContext(sdkDispatcher) {
             bitmapCache.clear()
-            super.play(animation)
+            super@NothingGlyphRenderer.play(animation)
         }
     }
 
@@ -240,5 +262,9 @@ class NothingGlyphRenderer(context: Context) : FrameLoopRenderer() {
     private companion object {
         const val TAG = "NothingGlyphRenderer"
         const val CONNECT_TIMEOUT_MS = 5_000L
+
+        /** Longer than an incoming call rings (60 s). */
+        const val MAX_LOOP_AWAKE_MS = 70_000L
+        const val MAX_AWAKE_MS = 5 * 60_000L
     }
 }

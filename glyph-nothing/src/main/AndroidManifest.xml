@@ -5,6 +5,9 @@
          `nothing` flavor, because only that flavor depends on this module. -->
     <uses-permission android:name="com.nothing.ketchum.permission.ENABLE" />
 
+    <!-- Frames are sent by the CPU, which would otherwise sleep while the screen is off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <application>
         <!-- Not in the SDK README, but used by Nothing's official example project
              (value "test" for development). See docs/SDK_NOTES.md. -->
