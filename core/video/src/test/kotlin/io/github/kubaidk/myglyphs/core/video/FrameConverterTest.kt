@@ -76,6 +76,25 @@ class FrameConverterTest {
     }
 
     @Test
+    fun `dragging moves the crop, stops at the edge and returns at once`() {
+        val wide = GrayImage.of(200, 100) { _, _ -> 0 }
+        val right = FrameConverter.moveCrop(wide, gray, dx = 20f, dy = 0f, zoomBy = 1f)
+        assertEquals(70f, FrameConverter.cropOf(wide, right).left, 0.01f)
+        val edge = FrameConverter.moveCrop(wide, right, dx = 500f, dy = 0f, zoomBy = 1f)
+        assertEquals(100f, FrameConverter.cropOf(wide, edge).left, 0.01f)
+        val back = FrameConverter.moveCrop(wide, edge, dx = -10f, dy = 0f, zoomBy = 1f)
+        assertEquals(90f, FrameConverter.cropOf(wide, back).left, 0.01f)
+    }
+
+    @Test
+    fun `pinching zooms around the centre within the limits`() {
+        val image = GrayImage.of(200, 200) { _, _ -> 0 }
+        val zoomed = FrameConverter.moveCrop(image, gray, dx = 0f, dy = 0f, zoomBy = 2f)
+        assertEquals(FrameConverter.Crop(50f, 50f, 100f), FrameConverter.cropOf(image, zoomed))
+        assertEquals(ConversionSettings.MAX_ZOOM, FrameConverter.moveCrop(image, gray, 0f, 0f, 100f).zoom)
+    }
+
+    @Test
     fun `zooming into the white half gives an all-white frame`() {
         val frame = convert(split(), gray.copy(zoom = 3f, centerX = 0.85f))
         assertTrue(frame.leds().all { it == 255 })

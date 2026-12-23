@@ -3,6 +3,7 @@ package io.github.kubaidk.myglyphs.video
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,12 +38,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -115,7 +118,7 @@ private fun VideoBody(state: VideoUiState, viewModel: VideoViewModel) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                state.source?.let { SourcePreview(it, settings) }
+                state.source?.let { SourcePreview(it, settings, onChange = viewModel::updateSettings) }
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 val result = state.result
@@ -189,6 +192,7 @@ private fun VideoBody(state: VideoUiState, viewModel: VideoViewModel) {
         }
 
         SectionCard(stringResource(R.string.video_section_crop)) {
+            Hint(stringResource(R.string.video_crop_hint))
             OutlinedButton(
                 onClick = viewModel::frameSubject,
                 enabled = state.result != null,
@@ -270,12 +274,28 @@ private fun LabeledSlider(label: Int, value: Float, range: ClosedFloatingPointRa
     }
 }
 
-/** Source frame in grayscale with the circle that will end up on the matrix. */
+/**
+ * Source frame in grayscale with the circle that will end up on the matrix. The circle can be
+ * dragged and pinched; the sliders below do the same for precise or accessible control.
+ */
 @Composable
-private fun SourcePreview(image: GrayImage, settings: ConversionSettings, modifier: Modifier = Modifier) {
+private fun SourcePreview(
+    image: GrayImage,
+    settings: ConversionSettings,
+    onChange: ((ConversionSettings) -> ConversionSettings) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val currentOnChange by rememberUpdatedState(onChange)
     val bitmap = remember(image) { image.toBitmap().asImageBitmap() }
     val crop = FrameConverter.cropOf(image, settings)
-    Box(modifier.aspectRatio(image.width.toFloat() / image.height)) {
+    val gestures = Modifier.pointerInput(image) {
+        val scale = size.width.toFloat() / image.width
+        detectTransformGestures { _, pan, zoom, _ ->
+            // Spreading the fingers makes the circle larger, i.e. zooms the crop out.
+            currentOnChange { FrameConverter.moveCrop(image, it, pan.x / scale, pan.y / scale, zoomBy = 1 / zoom) }
+        }
+    }
+    Box(modifier.aspectRatio(image.width.toFloat() / image.height).then(gestures)) {
         Image(
             bitmap = bitmap,
             contentDescription = stringResource(R.string.video_source_description),

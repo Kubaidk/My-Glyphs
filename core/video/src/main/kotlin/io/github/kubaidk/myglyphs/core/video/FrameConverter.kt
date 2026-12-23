@@ -48,6 +48,24 @@ object FrameConverter {
         )
     }
 
+    /**
+     * [settings] after dragging the crop by [dx], [dy] image pixels and pinching by [zoomBy].
+     * Starts from where the crop really is, so dragging back from an edge reacts at once.
+     */
+    fun moveCrop(image: GrayImage, settings: ConversionSettings, dx: Float, dy: Float, zoomBy: Float): ConversionSettings {
+        val crop = cropOf(image, settings)
+        val moved = settings.copy(
+            centerX = (crop.left + crop.side / 2 + dx) / image.width,
+            centerY = (crop.top + crop.side / 2 + dy) / image.height,
+            zoom = (settings.zoom * zoomBy).coerceIn(ConversionSettings.MIN_ZOOM, ConversionSettings.MAX_ZOOM),
+        )
+        val result = cropOf(image, moved)
+        return moved.copy(
+            centerX = (result.left + result.side / 2) / image.width,
+            centerY = (result.top + result.side / 2) / image.height,
+        )
+    }
+
     /** Keeps the square inside the image, or the image inside the square if that is larger. */
     private fun cropStart(center: Float, length: Int, side: Float): Float {
         val room = length - side
