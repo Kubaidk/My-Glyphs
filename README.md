@@ -3,7 +3,7 @@
 [![CI](https://github.com/Kubaidk/My-Glyphs/actions/workflows/ci.yml/badge.svg)](https://github.com/Kubaidk/My-Glyphs/actions/workflows/ci.yml)
 
 An unofficial Android app for the **Glyph Matrix on Nothing Phone (4a) Pro**: create your own
-animations (pixel editor, video-to-animation converter), map them to notifications and play
+animations (pixel editor, video and GIF converter), map them to notifications and play
 them from a home-screen widget or a Quick Settings tile.
 
 > [!IMPORTANT]
@@ -28,6 +28,7 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
 - **Video → animation**: pick a video, trim up to 30 s, choose 5–30 fps, then position and zoom
   the circular crop and tune brightness, contrast, gamma and the tone mode (grayscale,
   threshold, ordered dithering, error diffusion) with a live result preview.
+- **GIF → animation**: the same tools for GIFs, keeping the original timing of the frames.
 - **Notification rules**: "when app X posts a notification, play animation Y", separately for
   direct messages, group messages, incoming calls and everything else, optionally only from one
   person. Calls loop until you answer, decline, or pick up a face-down phone and look at it.
@@ -47,6 +48,7 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
 | Library, import/export                 | ✓                 | ✓            |
 | Pixel editor                           | ✓                 | ✓            |
 | Video → animation                      | ✓                 | ✓            |
+| GIF → animation                        | unit tests only   | not yet      |
 | Notification rules per app             | ✓                 | ✓ (also with the screen off) |
 | Rules for messages, calls and senders  | unit tests only   | not yet      |
 | Quick Settings tile                    | ✓                 | ✓ (also in the background and with the screen off) |

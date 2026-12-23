@@ -172,13 +172,17 @@ private fun VideoBody(state: VideoUiState, viewModel: VideoViewModel) {
                 valueRange = 0f..state.durationMs.toFloat().coerceAtLeast(1f),
             )
             Hint(stringResource(R.string.video_max_clip, Sampling.MAX_CLIP_MS / 1000))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Sampling.FPS_OPTIONS.forEach { fps ->
-                    FilterChip(
-                        selected = state.fps == fps,
-                        onClick = { viewModel.setFps(fps) },
-                        label = { Text(stringResource(R.string.video_fps, fps)) },
-                    )
+            if (state.hasOwnTiming) {
+                Hint(stringResource(R.string.video_own_timing))
+            } else {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Sampling.FPS_OPTIONS.forEach { fps ->
+                        FilterChip(
+                            selected = state.fps == fps,
+                            onClick = { viewModel.setFps(fps) },
+                            label = { Text(stringResource(R.string.video_fps, fps)) },
+                        )
+                    }
                 }
             }
         }

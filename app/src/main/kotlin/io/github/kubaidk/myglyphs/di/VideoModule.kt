@@ -6,6 +6,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.kubaidk.myglyphs.core.video.GifFrameSource
 import io.github.kubaidk.myglyphs.core.video.MediaRetrieverFrameSource
 import io.github.kubaidk.myglyphs.core.video.VideoFrameSource
 
@@ -16,5 +17,5 @@ object VideoModule {
 
     @Provides
     fun provideVideoFrameSource(@ApplicationContext context: Context): VideoFrameSource =
-        MediaRetrieverFrameSource(context)
+        GifFrameSource(context, video = MediaRetrieverFrameSource(context))
 }

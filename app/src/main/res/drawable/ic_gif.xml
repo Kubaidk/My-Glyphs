@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- the letters GIF -->
+    <path
+        android:pathData="M9,8.5H4V15.5H9V12H6.5M12,7.7V16.3M15.5,16.3V8.5H20.5M15.5,12.2H19.5"
+        android:strokeWidth="1.7"
+        android:strokeColor="#FFFFFFFF" />
+</vector>

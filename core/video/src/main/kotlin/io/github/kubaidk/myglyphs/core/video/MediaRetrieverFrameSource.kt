@@ -119,8 +119,7 @@ class MediaRetrieverFrameSource(
         bitmap.recycle()
         val luma = ByteArray(w * h) { i ->
             val c = argb[i]
-            // ITU-R BT.601 luma weights, in integers.
-            ((299 * (c shr 16 and 0xFF) + 587 * (c shr 8 and 0xFF) + 114 * (c and 0xFF)) / 1000).toByte()
+            luma(c shr 16 and 0xFF, c shr 8 and 0xFF, c and 0xFF).toByte()
         }
         return GrayImage(w, h, luma)
     }

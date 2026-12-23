@@ -32,12 +32,13 @@ class VideoViewModelTest {
     private class FakeSource(private val durationMs: Long = 60_000) : VideoFrameSource {
         val requests = mutableListOf<List<Long>>()
         var failInfo = false
+        var ownDurations: List<Long>? = null
         /** When set, extraction waits for it (to test cancelling). */
         var gate: CompletableDeferred<Unit>? = null
 
         override suspend fun info(uri: String): VideoInfo {
             if (failInfo) throw VideoReadException("broken")
-            return VideoInfo(durationMs, 32, 18)
+            return VideoInfo(ownDurations?.sum() ?: durationMs, 32, 18, ownDurations)
         }
 
         override suspend fun extract(
@@ -165,6 +166,25 @@ class VideoViewModelTest {
             awaitState { it.status == VideoStatus.READY && it.result != null }
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `gif is taken whole and keeps the length of its frames`() = runVmTest {
+        source.ownDurations = listOf(3_000L, 70L, 4_000L)
+        val vm = viewModel()
+        vm.uiState.test {
+            val state = awaitState { it.status == VideoStatus.READY && it.result != null }
+            assertTrue(state.hasOwnTiming)
+            assertEquals(7_070L, state.endMs)
+            assertEquals(listOf(3_000L, 70L, 4_000L), state.result!!.frames.map { it.durationMs })
+
+            vm.setTrim(3_000, 7_070)
+            vm.applyTrim()
+            val trimmed = awaitState { it.result?.frames?.size == 2 }
+            assertEquals(listOf(70L, 4_000L), trimmed.result!!.frames.map { it.durationMs })
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(listOf(0L, 3_000_000L, 3_070_000L), source.requests.first())
     }
 
     @Test

@@ -96,7 +96,7 @@ fun MyGlyphsNavHost() {
             composable(Routes.CREATE) {
                 CreateScreen(
                     onDraw = { navController.navigate(Routes.editor(null)) },
-                    onVideoPicked = { uri -> navController.navigate(Routes.video(uri)) },
+                    onMediaPicked = { uri -> navController.navigate(Routes.video(uri)) },
                 )
             }
             composable(Routes.RULES, deepLinks = listOf(navDeepLink { uriPattern = DeepLinks.RULES })) {

@@ -1,14 +1,24 @@
 package io.github.kubaidk.myglyphs.core.video
 
-/** Basic facts about a video; width/height are as displayed (rotation applied). */
-data class VideoInfo(val durationMs: Long, val width: Int, val height: Int)
+/**
+ * Basic facts about a video or GIF; width/height are as displayed (rotation applied).
+ *
+ * @param frameDurationsMs length of every frame if the file defines it (GIF); null for videos,
+ *   which are sampled at a chosen frame rate instead
+ */
+data class VideoInfo(
+    val durationMs: Long,
+    val width: Int,
+    val height: Int,
+    val frameDurationsMs: List<Long>? = null,
+)
 
 /** Thrown when a video cannot be opened or decoded. */
 class VideoReadException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
- * Decodes video frames. The uri is a String so ViewModels stay testable on the JVM; the Android
- * implementation is [MediaRetrieverFrameSource].
+ * Decodes frames of a video or GIF. The uri is a String so ViewModels stay testable on the JVM;
+ * the Android implementations are [MediaRetrieverFrameSource] and [GifFrameSource].
  */
 interface VideoFrameSource {
 

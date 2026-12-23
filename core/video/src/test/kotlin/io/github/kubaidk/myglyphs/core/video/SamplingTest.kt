@@ -23,6 +23,20 @@ class SamplingTest {
     }
 
     @Test
+    fun `own frames are those starting in the range`() {
+        val durations = listOf(100L, 50L, 200L)
+        assertEquals(listOf(0L, 100_000L, 150_000L), Sampling.ownFrames(durations, 0, 350).map { it.timeUs })
+        assertEquals(listOf(Sampling.Sample(100_000, 50)), Sampling.ownFrames(durations, 60, 150))
+    }
+
+    @Test
+    fun `range inside one own frame gives that frame`() {
+        val last = listOf(Sampling.Sample(150_000, 200))
+        assertEquals(last, Sampling.ownFrames(listOf(100, 50, 200), 200, 210))
+        assertEquals(last, Sampling.ownFrames(listOf(100, 50, 200), 350, 351))
+    }
+
+    @Test
     fun `frame duration follows fps`() {
         assertEquals(100, Sampling.frameDurationMs(10))
         assertEquals(33, Sampling.frameDurationMs(30))

@@ -19,5 +19,23 @@ object Sampling {
         return List(count) { i -> startMs * 1000 + i * 1_000_000L / fps }
     }
 
+    /** A frame to take from the source and how long it lasts in the result. */
+    data class Sample(val timeUs: Long, val durationMs: Long)
+
+    /** [timestampsUs] with the matching frame length. */
+    fun atFps(startMs: Long, endMs: Long, fps: Int): List<Sample> =
+        timestampsUs(startMs, endMs, fps).map { Sample(it, frameDurationMs(fps)) }
+
+    /**
+     * Frames of a source with its own timing that start in [startMs] (inclusive) to [endMs]
+     * (exclusive), or the one shown at [startMs] if none does.
+     */
+    fun ownFrames(durationsMs: List<Long>, startMs: Long, endMs: Long): List<Sample> {
+        var time = 0L
+        val all = durationsMs.map { duration -> Sample(time * 1000, duration).also { time += duration } }
+        return all.filter { it.timeUs in startMs * 1000 until endMs * 1000 }
+            .ifEmpty { listOf(all.last { it.timeUs <= startMs * 1000 }) }
+    }
+
     fun frameDurationMs(fps: Int): Long = maxOf(1L, 1000L / fps)
 }

@@ -18,6 +18,8 @@
     <string name="create_draw_text">Paint it frame by frame on the 13×13 matrix</string>
     <string name="create_video_title">From a video</string>
     <string name="create_video_text">Trim, crop and convert any video</string>
+    <string name="create_gif_title">From a GIF</string>
+    <string name="create_gif_text">Keeps the timing of its frames; small pixel art works best</string>
 
     <!-- Library -->
     <string name="library_import">Import a file</string>
@@ -83,9 +85,9 @@
     <string name="editor_stop_animation">Stop animation</string>
 
     <!-- Video import -->
-    <string name="video_title">From video</string>
-    <string name="video_error">This video cannot be opened. Try another one.</string>
-    <string name="video_extracting">Reading video frames… %1$d %%</string>
+    <string name="video_title">Convert</string>
+    <string name="video_error">This file cannot be opened. Try another one.</string>
+    <string name="video_extracting">Reading frames… %1$d %%</string>
     <string name="video_cancelled">Reading frames was cancelled.</string>
     <string name="video_retry">Try again</string>
     <string name="video_section_clip">Clip</string>
@@ -94,6 +96,7 @@
         <item quantity="other">%1$.1f s – %2$.1f s · %3$d frames</item>
     </plurals>
     <string name="video_max_clip">At most %1$d s</string>
+    <string name="video_own_timing">Frames keep the timing of the GIF.</string>
     <string name="video_fps">%1$d fps</string>
     <string name="video_section_crop">Crop</string>
     <string name="video_zoom">Zoom</string>
@@ -113,7 +116,7 @@
     <string name="video_mode_threshold">Black &amp; white</string>
     <string name="video_mode_ordered">Dither (pattern)</string>
     <string name="video_mode_diffusion">Dither (diffusion)</string>
-    <string name="video_source_description">Video frame with the area shown on the matrix</string>
+    <string name="video_source_description">Original frame with the area shown on the matrix</string>
 
     <!-- Playback status -->
     <string name="demo_renderer">Renderer: %1$s</string>

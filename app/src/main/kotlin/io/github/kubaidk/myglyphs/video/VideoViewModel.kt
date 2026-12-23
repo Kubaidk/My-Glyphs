@@ -44,6 +44,8 @@ data class VideoUiState(
     val startMs: Long = 0,
     val endMs: Long = 0,
     val fps: Int = DEFAULT_FPS,
+    /** GIFs keep the length of their frames; [fps] is not used then. */
+    val hasOwnTiming: Boolean = false,
     /** 0..1 while extracting. */
     val progress: Float = 0f,
     val settings: ConversionSettings = ConversionSettings(),
@@ -90,9 +92,10 @@ class VideoViewModel @Inject constructor(
     private val _events = Channel<VideoEvent>(Channel.BUFFERED)
     val events: Flow<VideoEvent> = _events.receiveAsFlow()
 
-    private class Extracted(val images: List<GrayImage>, val fps: Int)
+    private class Extracted(val images: List<GrayImage>, val durationsMs: List<Long>)
 
     private val extracted = MutableStateFlow<Extracted?>(null)
+    private var ownDurationsMs: List<Long>? = null
     private var extractJob: Job? = null
     private var playRequest = 0L
 
@@ -113,8 +116,17 @@ class VideoViewModel @Inject constructor(
                 // Read before the first extraction, so the video is not extracted twice.
                 val fps = settings.observe().first().defaultVideoFps
                     .takeIf { it in Sampling.FPS_OPTIONS } ?: VideoUiState.DEFAULT_FPS
+                ownDurationsMs = info.frameDurationsMs
+                val hasOwnTiming = info.frameDurationsMs != null
+                // A GIF is usually a finished loop, so it is taken whole if possible.
+                val clipMs = if (hasOwnTiming) Sampling.MAX_CLIP_MS else DEFAULT_CLIP_MS
                 _uiState.update {
-                    it.copy(durationMs = info.durationMs, endMs = minOf(info.durationMs, DEFAULT_CLIP_MS), fps = fps)
+                    it.copy(
+                        durationMs = info.durationMs,
+                        endMs = minOf(info.durationMs, clipMs),
+                        fps = fps,
+                        hasOwnTiming = hasOwnTiming,
+                    )
                 }
                 extract()
             } catch (e: CancellationException) {
@@ -127,8 +139,8 @@ class VideoViewModel @Inject constructor(
     }
 
     private fun convert(clip: Extracted, settings: ConversionSettings): Animation {
-        val duration = Sampling.frameDurationMs(clip.fps)
-        val frames = clip.images.take(Animation.MAX_FRAMES).map { FrameConverter.convert(it, settings, duration) }
+        val frames = clip.images.zip(clip.durationsMs).take(Animation.MAX_FRAMES)
+            .map { (image, duration) -> FrameConverter.convert(image, settings, duration) }
         return Animation(frames, loop = true)
     }
 
@@ -164,15 +176,16 @@ class VideoViewModel @Inject constructor(
         val state = _uiState.value
         if (state.durationMs <= 0) return
         extractJob?.cancel()
-        val times = Sampling.timestampsUs(state.startMs, maxOf(state.endMs, state.startMs + 1), state.fps)
-        val fps = state.fps
+        val endMs = maxOf(state.endMs, state.startMs + 1)
+        val samples = ownDurationsMs?.let { Sampling.ownFrames(it, state.startMs, endMs) }
+            ?: Sampling.atFps(state.startMs, endMs, state.fps)
         _uiState.update { it.copy(status = VideoStatus.EXTRACTING, progress = 0f) }
         extractJob = viewModelScope.launch {
             try {
-                val images = source.extract(uri, times) { done, total ->
+                val images = source.extract(uri, samples.map { it.timeUs }) { done, total ->
                     _uiState.update { it.copy(progress = done.toFloat() / total) }
                 }
-                extracted.value = Extracted(images, fps)
+                extracted.value = Extracted(images, samples.map { it.durationMs })
                 _uiState.update {
                     it.copy(status = VideoStatus.READY, source = images[images.size / 2], progress = 1f)
                 }
@@ -236,7 +249,7 @@ class VideoViewModel @Inject constructor(
     }
 
     companion object {
-        /** Navigation argument: content uri of the picked video. */
+        /** Navigation argument: content uri of the picked video or GIF. */
         const val ARG_URI = "uri"
         const val DEFAULT_CLIP_MS = 5_000L
     }
