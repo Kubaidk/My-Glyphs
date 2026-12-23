@@ -35,6 +35,7 @@ class GlyphNotificationListener : NotificationListenerService() {
     @Inject lateinit var reactions: ReactionLog
     @Inject lateinit var settings: SettingsRepository
     @Inject lateinit var lookDetector: SensorLookDetector
+    @Inject lateinit var phoneUse: ScreenPhoneUse
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var handler: NotificationHandler
@@ -42,7 +43,7 @@ class GlyphNotificationListener : NotificationListenerService() {
     override fun onCreate() {
         super.onCreate()
         handler = NotificationHandler(
-            rules, animations, renderer, settings, lookDetector, Clock.systemDefaultZone(), packageName,
+            rules, animations, renderer, settings, lookDetector, phoneUse, Clock.systemDefaultZone(), packageName,
         )
     }
 

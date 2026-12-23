@@ -84,6 +84,7 @@ class RuleEditViewModelTest {
         val saved = rules.items.value.single()
         assertEquals("chat", saved.packageName)
         assertEquals("mom", saved.keyword)
+        assertTrue("new rules repeat until the phone is opened", saved.repeatsUntilOpened)
         assertNull("blank channel means any channel", saved.channelId)
         assertNull("quiet hours are off", saved.quietStartMinute)
     }

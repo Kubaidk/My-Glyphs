@@ -120,7 +120,7 @@ class NothingGlyphRenderer(context: Context) : FrameLoopRenderer() {
      * something else keeps the phone awake.
      */
     private suspend fun keepingCpuAwake(animation: Animation, block: suspend () -> Unit) {
-        val playbackMs = if (animation.loop) MAX_LOOP_AWAKE_MS else animation.frames.sumOf { it.durationMs }
+        val playbackMs = if (animation.loop) MAX_AWAKE_MS else animation.frames.sumOf { it.durationMs }
         val wakeLock = appContext.getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MyGlyphs:playback")
         wakeLock.acquire(CONNECT_TIMEOUT_MS + playbackMs.coerceAtMost(MAX_AWAKE_MS))
@@ -263,8 +263,7 @@ class NothingGlyphRenderer(context: Context) : FrameLoopRenderer() {
         const val TAG = "NothingGlyphRenderer"
         const val CONNECT_TIMEOUT_MS = 5_000L
 
-        /** Longer than an incoming call rings (60 s). */
-        const val MAX_LOOP_AWAKE_MS = 70_000L
-        const val MAX_AWAKE_MS = 5 * 60_000L
+        /** A little longer than a notification rule loops (30 min). */
+        const val MAX_AWAKE_MS = 31 * 60_000L
     }
 }

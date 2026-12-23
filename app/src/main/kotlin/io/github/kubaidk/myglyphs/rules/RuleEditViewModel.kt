@@ -34,7 +34,7 @@ data class RuleForm(
     val keyword: String = "",
     val animationId: String? = null,
     val priority: Int = 0,
-    val repeatCount: Int = 1,
+    val repeatCount: Int = NotificationRule.REPEAT_UNTIL_OPENED,
     val quietHours: Boolean = false,
     val quietStartMinute: Int = DEFAULT_QUIET_START,
     val quietEndMinute: Int = DEFAULT_QUIET_END,
@@ -180,7 +180,7 @@ class RuleEditViewModel @Inject constructor(
             transform(current).let {
                 it.copy(
                     priority = it.priority.coerceIn(NotificationRule.MIN_PRIORITY, NotificationRule.MAX_PRIORITY),
-                    repeatCount = it.repeatCount.coerceIn(1, NotificationRule.MAX_REPEAT),
+                    repeatCount = it.repeatCount.coerceIn(NotificationRule.REPEAT_UNTIL_OPENED, NotificationRule.MAX_REPEAT),
                 )
             }
         }

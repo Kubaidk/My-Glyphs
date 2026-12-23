@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.update
 /** What the user sees about a handled notification. */
 enum class ReactionOutcome {
     PLAYED,
+    LOOP_REMOVED,
+    LOOP_TIMEOUT,
     CALL_ANSWERED,
     CALL_ENDED,
     CALL_LOOKED_AT,
@@ -60,6 +62,12 @@ class ReactionLog @Inject constructor() {
     /** Null for things that never play and would only be noise, e.g. a music player's controls. */
     private fun HandleResult.outcome(): ReactionOutcome? = when (this) {
         is HandleResult.Played -> ReactionOutcome.PLAYED
+        is HandleResult.Looped -> when (end) {
+            RingEnd.LOOKED_AT -> ReactionOutcome.CALL_LOOKED_AT
+            RingEnd.REMOVED -> ReactionOutcome.LOOP_REMOVED
+            RingEnd.TIMEOUT -> ReactionOutcome.LOOP_TIMEOUT
+            RingEnd.REPLACED, RingEnd.ANSWERED -> ReactionOutcome.CALL_STOPPED
+        }
         is HandleResult.Rang -> when (end) {
             RingEnd.ANSWERED -> ReactionOutcome.CALL_ANSWERED
             RingEnd.REMOVED -> ReactionOutcome.CALL_ENDED

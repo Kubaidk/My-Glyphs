@@ -23,6 +23,9 @@ sealed interface HandleResult {
     data class CoolingDown(val ruleId: String) : HandleResult
     data class AnimationMissing(val ruleId: String) : HandleResult
     data class Played(val ruleId: String, val repeats: Int) : HandleResult
+
+    /** Looped until the user opened the phone or something else ended it. */
+    data class Looped(val ruleId: String, val end: RingEnd) : HandleResult
     data class Rang(val ruleId: String, val end: RingEnd) : HandleResult
 }
 
@@ -47,13 +50,14 @@ enum class IgnoreReason {
     CALL_ALREADY_HANDLED,
 }
 
-/** Why the animation of an incoming call ended. */
+/** Why the looping animation of a call or another notification ended. */
 enum class RingEnd { ANSWERED, REMOVED, LOOKED_AT, REPLACED, TIMEOUT }
 
 /**
  * Decides whether a notification plays an animation, and plays it. Plain Kotlin with injected
  * clock, so it is unit-tested without a real NotificationListenerService.
  *
+ * @param phoneUse tells when the screen turns on; not used for calls, which turn it on themselves
  * @param ownPackage notifications of this app itself are ignored
  * @param cooldownMs after a rule played, further notifications matching it are ignored for this
  *   long (chat apps often post or update several at once)
@@ -64,6 +68,7 @@ class NotificationHandler(
     private val renderer: GlyphRenderer,
     private val settings: SettingsRepository,
     private val lookDetector: LookDetector,
+    private val phoneUse: PhoneUse,
     private val clock: Clock,
     private val ownPackage: String,
     private val cooldownMs: Long = DEFAULT_COOLDOWN_MS,
@@ -73,6 +78,11 @@ class NotificationHandler(
     private val lock = Any()
     private val lastPlayedAt = HashMap<String, Long>()
     private var ringing: Ringing? = null
+
+    /** A notification whose animation is playing. */
+    private class Active(val key: String, val ruleId: String, val end: CompletableDeferred<RingEnd> = CompletableDeferred())
+
+    private val active = mutableListOf<Active>()
 
     /** Calls that already played: apps update the notification while it rings. */
     private val finishedCalls = HashSet<String>()
@@ -101,16 +111,38 @@ class NotificationHandler(
         }
 
         val saved = animations.get(rule.animationId) ?: return HandleResult.AnimationMissing(rule.id)
+        // With the screen on there would be no "opening the phone" to end the loop.
+        val loops = rule.repeatsUntilOpened && !phoneUse.isInUse
         val playback = repeated(saved.animation, rule.repeatCount)
-        renderer.play(playback.animation)
-        return HandleResult.Played(rule.id, playback.repeats)
+        val current = Active(info.key, rule.id)
+        synchronized(lock) { active += current }
+        try {
+            val end = playUntilEnd(
+                if (loops) saved.animation.copy(loop = true) else playback.animation,
+                current.end,
+                MAX_LOOP_MS,
+                { lookDetector.awaitLook() },
+                { phoneUse.awaitScreenOn() },
+            )
+            return if (loops) HandleResult.Looped(rule.id, end) else HandleResult.Played(rule.id, playback.repeats)
+        } finally {
+            synchronized(lock) { active -= current }
+        }
     }
 
-    /** The notification is gone; a call that was still ringing was declined, missed or answered. */
+    /**
+     * The notification is gone: dismissed or read elsewhere, or a call that was still ringing was
+     * declined, missed or answered.
+     */
     fun onRemoved(key: String) {
         synchronized(lock) {
             finishedCalls.remove(key)
             ringing?.takeIf { it.key == key }?.end?.complete(RingEnd.REMOVED)
+            active.filter { it.key == key }.forEach {
+                it.end.complete(RingEnd.REMOVED)
+                // Some apps remove a notification and post it again; the new one has to play.
+                lastPlayedAt.remove(it.ruleId)
+            }
         }
     }
 
@@ -131,7 +163,7 @@ class NotificationHandler(
             if (!settings.observe().first().rulesEnabled) return HandleResult.Ignored(IgnoreReason.RULES_DISABLED)
             val rule = matchingRule(info) ?: return HandleResult.NoRule
             val saved = animations.get(rule.animationId) ?: return HandleResult.AnimationMissing(rule.id)
-            val end = ring(call, saved.animation.copy(loop = true))
+            val end = playUntilEnd(saved.animation.copy(loop = true), call.end, MAX_RING_MS, { lookDetector.awaitLook() })
             // After a removal the same key may belong to the next call.
             if (end != RingEnd.REMOVED) synchronized(lock) { finishedCalls += info.key }
             return HandleResult.Rang(rule.id, end)
@@ -140,20 +172,27 @@ class NotificationHandler(
         }
     }
 
-    /** Loops [animation] until the call ends, the user looks at the phone, or a time limit. */
-    private suspend fun ring(call: Ringing, animation: Animation): RingEnd = coroutineScope {
+    /** Plays [animation] until [end] is completed, one of [seen] returns, or a time limit. */
+    private suspend fun playUntilEnd(
+        animation: Animation,
+        end: CompletableDeferred<RingEnd>,
+        maxMs: Long,
+        vararg seen: suspend () -> Unit,
+    ): RingEnd = coroutineScope {
+        val watchers = seen.map { awaitSeen ->
+            launch {
+                awaitSeen()
+                end.complete(RingEnd.LOOKED_AT)
+            }
+        }
         val playback = launch {
             renderer.play(animation)
-            call.end.complete(RingEnd.REPLACED) // stopped or replaced from the app, widget or tile
+            end.complete(RingEnd.REPLACED) // finished, or stopped or replaced from elsewhere
         }
-        val look = launch {
-            lookDetector.awaitLook()
-            call.end.complete(RingEnd.LOOKED_AT)
-        }
-        val end = withTimeoutOrNull(MAX_RING_MS) { call.end.await() } ?: RingEnd.TIMEOUT
-        look.cancel()
+        val result = withTimeoutOrNull(maxMs) { end.await() } ?: RingEnd.TIMEOUT
+        watchers.forEach { it.cancel() }
         playback.cancelAndJoin() // cancelling the caller of play() turns the matrix off
-        end
+        result
     }
 
     private suspend fun matchingRule(info: NotificationInfo): NotificationRule? {
@@ -178,5 +217,8 @@ class NotificationHandler(
 
         /** Safety net in case the app never updates or removes its call notification. */
         const val MAX_RING_MS = 60_000L
+
+        /** The phone stays awake while playing, so a forgotten one must not lose its battery. */
+        const val MAX_LOOP_MS = 30 * 60_000L
     }
 }

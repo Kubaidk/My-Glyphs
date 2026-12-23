@@ -40,8 +40,14 @@ class NotificationHandlerTest {
     private val renderer = FakeGlyphRenderer()
     private val settings = FakeSettingsRepository()
     private val look = CompletableDeferred<Unit>()
+    private val screenOn = CompletableDeferred<Unit>()
+    private var inUse = false
+    private val phoneUse = object : PhoneUse {
+        override val isInUse get() = inUse
+        override suspend fun awaitScreenOn() = screenOn.await()
+    }
     private val handler = NotificationHandler(
-        rules, animations, renderer, settings, { look.await() }, clock, ownPackage = "me", cooldownMs = 5_000,
+        rules, animations, renderer, settings, { look.await() }, phoneUse, clock, ownPackage = "me", cooldownMs = 5_000,
     )
 
     private val call = NotificationInfo(
@@ -71,6 +77,74 @@ class NotificationHandlerTest {
 
         assertEquals(HandleResult.Played(rule.id, 3), handler.onPosted(info()))
         assertEquals(6, renderer.renderedFrameCount)
+    }
+
+    @Test
+    fun `rule until opened loops until the screen turns on`() = runTest {
+        val rule = ruleFor("chat", repeat = NotificationRule.REPEAT_UNTIL_OPENED)
+        val result = ring(info())
+        advanceTimeBy(60_000)
+        assertTrue(result.isActive)
+        screenOn.complete(Unit)
+        assertEquals(HandleResult.Looped(rule.id, RingEnd.LOOKED_AT), result.await())
+        assertTrue(renderer.state.value is PlaybackState.Idle)
+    }
+
+    @Test
+    fun `turning the phone over also ends the loop`() = runTest {
+        val rule = ruleFor("chat", repeat = NotificationRule.REPEAT_UNTIL_OPENED)
+        val result = ring(info())
+        look.complete(Unit)
+        assertEquals(HandleResult.Looped(rule.id, RingEnd.LOOKED_AT), result.await())
+    }
+
+    @Test
+    fun `removed notification ends the loop and may play again at once`() = runTest {
+        val rule = ruleFor("chat", repeat = NotificationRule.REPEAT_UNTIL_OPENED)
+        val first = ring(info())
+        handler.onRemoved("another")
+        runCurrent()
+        assertTrue(first.isActive)
+        handler.onRemoved("key")
+        assertEquals(HandleResult.Looped(rule.id, RingEnd.REMOVED), first.await())
+
+        val second = ring(info())
+        assertTrue(second.isActive)
+        handler.onRemoved("key")
+        second.await()
+    }
+
+    @Test
+    fun `update of a looping notification does not stop it`() = runTest {
+        val rule = ruleFor("chat", repeat = NotificationRule.REPEAT_UNTIL_OPENED)
+        val result = ring(info())
+        assertEquals(HandleResult.CoolingDown(rule.id), handler.onPosted(info()))
+        assertTrue(result.isActive)
+        handler.onRemoved("key")
+        assertEquals(HandleResult.Looped(rule.id, RingEnd.REMOVED), result.await())
+    }
+
+    @Test
+    fun `loop ends after half an hour at the latest`() = runTest {
+        val rule = ruleFor("chat", repeat = NotificationRule.REPEAT_UNTIL_OPENED)
+        assertEquals(HandleResult.Looped(rule.id, RingEnd.TIMEOUT), handler.onPosted(info()))
+    }
+
+    @Test
+    fun `rule until opened plays once while the phone is in use`() = runTest {
+        inUse = true
+        val rule = ruleFor("chat", frames = 2, repeat = NotificationRule.REPEAT_UNTIL_OPENED)
+        assertEquals(HandleResult.Played(rule.id, 1), handler.onPosted(info()))
+        assertEquals(2, renderer.renderedFrameCount)
+    }
+
+    @Test
+    fun `opening the phone also stops a counted repeat`() = runTest {
+        ruleFor("chat", frames = 100, repeat = 10)
+        val result = ring(info())
+        screenOn.complete(Unit)
+        assertTrue(result.await() is HandleResult.Played)
+        assertTrue(renderer.renderedFrameCount < 100)
     }
 
     @Test
@@ -125,6 +199,9 @@ class NotificationHandlerTest {
         assertTrue(result.isActive)
         assertTrue(renderer.state.value is PlaybackState.Playing)
         assertEquals(HandleResult.Ignored(IgnoreReason.ALREADY_RINGING), handler.onPosted(call))
+        screenOn.complete(Unit) // an incoming call turns the screen on by itself
+        runCurrent()
+        assertTrue(result.isActive)
 
         handler.onRemoved(call.key)
         assertEquals(HandleResult.Rang(rule.id, RingEnd.REMOVED), result.await())

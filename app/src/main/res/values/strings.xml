@@ -177,6 +177,7 @@
     <string name="rules_detail_keyword">Contains "%1$s"</string>
     <string name="rules_detail_priority">Priority %1$d</string>
     <string name="rules_detail_quiet">Quiet %1$s–%2$s</string>
+    <string name="rules_detail_until_opened">Until you open the phone</string>
     <plurals name="rules_detail_repeat">
         <item quantity="one">%1$d×</item>
         <item quantity="other">%1$d×</item>
@@ -191,6 +192,8 @@
     <string name="reactions_app_kind">%1$s · %2$s</string>
     <string name="reactions_repeated">%1$s (%2$d×)</string>
     <string name="reaction_played">Played</string>
+    <string name="reaction_loop_removed">Played until the notification was gone</string>
+    <string name="reaction_loop_timeout">Played for the full 30 minutes</string>
     <string name="reaction_call_answered">Played until the call was answered</string>
     <string name="reaction_call_ended">Played until the call ended</string>
     <string name="reaction_call_looked_at">Played until you looked at the phone</string>
@@ -223,6 +226,8 @@
     <string name="rule_edit_keyword_hint">Only if the title or text contains it, ignoring case.</string>
     <string name="rule_edit_then">Then play</string>
     <string name="rule_edit_no_animations">No animations in the library</string>
+    <string name="rule_edit_until_opened">Repeat until I open the phone</string>
+    <string name="rule_edit_until_opened_hint">Stops when the screen turns on, you turn the phone over, or the notification is gone. 30 minutes at most. Plays once if you are already using the phone.</string>
     <plurals name="rule_edit_repeat">
         <item quantity="one">Play once</item>
         <item quantity="other">Play %1$d times</item>

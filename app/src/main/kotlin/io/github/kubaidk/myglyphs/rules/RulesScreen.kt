@@ -171,6 +171,8 @@ private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 @StringRes
 private fun ReactionOutcome.textRes(): Int = when (this) {
     ReactionOutcome.PLAYED -> R.string.reaction_played
+    ReactionOutcome.LOOP_REMOVED -> R.string.reaction_loop_removed
+    ReactionOutcome.LOOP_TIMEOUT -> R.string.reaction_loop_timeout
     ReactionOutcome.CALL_ANSWERED -> R.string.reaction_call_answered
     ReactionOutcome.CALL_ENDED -> R.string.reaction_call_ended
     ReactionOutcome.CALL_LOOKED_AT -> R.string.reaction_call_looked_at
@@ -247,6 +249,7 @@ private fun ruleDetails(rule: NotificationRule): String? {
         rule.channelId?.let { add(stringResource(R.string.rules_detail_channel, it)) }
         rule.keyword?.let { add(stringResource(R.string.rules_detail_keyword, it)) }
         // Calls loop until they end, whatever the repeat count says.
+        if (rule.repeatsUntilOpened && rule.kind != NotificationKind.CALL) add(stringResource(R.string.rules_detail_until_opened))
         if (rule.repeatCount > 1 && rule.kind != NotificationKind.CALL) add(pluralStringResource(R.plurals.rules_detail_repeat, rule.repeatCount, rule.repeatCount))
         if (rule.priority != 0) add(stringResource(R.string.rules_detail_priority, rule.priority))
         val start = rule.quietStartMinute

@@ -38,7 +38,7 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
   access.
 - **Notification rules**: "when app X posts a notification, play animation Y", separately for
   direct messages, group messages, incoming calls and everything else, optionally only from one
-  person. Calls loop until you answer, decline, or pick up a face-down phone and look at it.
+  person. The animation can repeat until you open the phone. Calls loop until you answer, decline, or pick up a face-down phone and look at it.
   Advanced: keyword, notification channel, priority and quiet hours. Notification content is
   only used for matching; it is never stored or logged. Which kind a notification is depends
   on how the app labels it; the list of latest reactions shows that and why a rule did or did

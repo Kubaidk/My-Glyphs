@@ -161,13 +161,22 @@ private fun RuleEditContent(
                 if (form.kind == NotificationKind.CALL) {
                     Hint(stringResource(R.string.rule_edit_call_hint))
                 } else {
-                    Text(pluralStringResource(R.plurals.rule_edit_repeat, form.repeatCount, form.repeatCount))
-                    Slider(
-                        value = form.repeatCount.toFloat(),
-                        onValueChange = { v -> onUpdate { it.copy(repeatCount = Math.round(v)) } },
-                        valueRange = 1f..NotificationRule.MAX_REPEAT.toFloat(),
-                        steps = NotificationRule.MAX_REPEAT - 2,
+                    val untilOpened = form.repeatCount == NotificationRule.REPEAT_UNTIL_OPENED
+                    SwitchRow(
+                        stringResource(R.string.rule_edit_until_opened),
+                        untilOpened,
+                        { on -> onUpdate { it.copy(repeatCount = if (on) NotificationRule.REPEAT_UNTIL_OPENED else 1) } },
+                        hint = stringResource(R.string.rule_edit_until_opened_hint),
                     )
+                    if (!untilOpened) {
+                        Text(pluralStringResource(R.plurals.rule_edit_repeat, form.repeatCount, form.repeatCount))
+                        Slider(
+                            value = form.repeatCount.toFloat(),
+                            onValueChange = { v -> onUpdate { it.copy(repeatCount = Math.round(v)) } },
+                            valueRange = 1f..NotificationRule.MAX_REPEAT.toFloat(),
+                            steps = NotificationRule.MAX_REPEAT - 2,
+                        )
+                    }
                 }
             }
 
