@@ -15,6 +15,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import io.github.kubaidk.myglyphs.core.model.Frame
 import io.github.kubaidk.myglyphs.core.model.MATRIX_SIZE
 import io.github.kubaidk.myglyphs.core.model.MatrixMask
+import io.github.kubaidk.myglyphs.ui.theme.AccentRed
+import io.github.kubaidk.myglyphs.ui.theme.LedOff
+import io.github.kubaidk.myglyphs.ui.theme.LedOn
 
 /**
  * Drawable 13×13 matrix. Reports touched cells; the ViewModel decides what to paint.
@@ -28,9 +31,9 @@ fun EditorCanvas(
     onStrokeMove: (x: Int, y: Int) -> Unit,
     onStrokeEnd: () -> Unit,
     modifier: Modifier = Modifier,
-    ledColor: Color = Color.White,
-    offColor: Color = Color.DarkGray,
-    onionColor: Color = Color.Red,
+    ledColor: Color = LedOn,
+    offColor: Color = LedOff,
+    onionColor: Color = AccentRed,
 ) {
     // pointerInput(Unit) keeps running across recompositions, so it must read the latest
     // callbacks through these states instead of capturing the first ones.

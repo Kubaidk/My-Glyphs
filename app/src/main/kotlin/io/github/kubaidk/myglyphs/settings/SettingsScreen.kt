@@ -13,20 +13,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -44,11 +40,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kubaidk.myglyphs.R
 import io.github.kubaidk.myglyphs.core.data.AppSettings
 import io.github.kubaidk.myglyphs.core.video.Sampling
+import io.github.kubaidk.myglyphs.ui.Hint
+import io.github.kubaidk.myglyphs.ui.SectionCard
+import io.github.kubaidk.myglyphs.ui.SwitchRow
+import io.github.kubaidk.myglyphs.ui.TabHeader
 import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
 import kotlin.math.roundToInt
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onOpenSdkTest: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LifecycleResumeEffect(viewModel) {
@@ -58,7 +58,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
     SettingsContent(
         state = state,
         version = remember { appVersion(context) },
-        onBack = onBack,
+        onOpenSdkTest = onOpenSdkTest,
         onBrightness = viewModel::setBrightness,
         onDefaultFps = viewModel::setDefaultVideoFps,
         onRulesEnabled = viewModel::setRulesEnabled,
@@ -66,40 +66,38 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsContent(
     state: SettingsUiState,
     version: String,
-    onBack: () -> Unit,
+    onOpenSdkTest: () -> Unit,
     onBrightness: (Int) -> Unit,
     onDefaultFps: (Int) -> Unit,
     onRulesEnabled: (Boolean) -> Unit,
     onOpenBatterySettings: () -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) } },
-                title = { Text(stringResource(R.string.settings_title)) },
-            )
-        },
-    ) { padding ->
-        if (state.isLoading) {
-            Box(Modifier.fillMaxSize().padding(padding)) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
-            return@Scaffold
-        }
-        val settings = state.settings
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(stringResource(R.string.settings_matrix), style = MaterialTheme.typography.titleMedium)
+    if (state.isLoading) {
+        Box(Modifier.fillMaxSize()) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
+        return
+    }
+    val settings = state.settings
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TabHeader(stringResource(R.string.settings_title))
+
+        SectionCard(stringResource(R.string.settings_matrix)) {
             // Local slider value while dragging; stored when the finger is lifted.
             var brightness by remember(settings.brightnessPercent) {
                 mutableFloatStateOf(settings.brightnessPercent.toFloat())
             }
-            Text(stringResource(R.string.settings_brightness, brightness.roundToInt()))
+            Text(stringResource(R.string.settings_brightness, brightness.roundToInt()), style = MaterialTheme.typography.bodyLarge)
             Slider(
                 value = brightness,
                 onValueChange = { brightness = it },
@@ -108,10 +106,10 @@ private fun SettingsContent(
                 steps = (100 - AppSettings.MIN_BRIGHTNESS) / 10 - 1,
             )
             Hint(stringResource(R.string.settings_brightness_hint))
+        }
 
-            HorizontalDivider()
-            Text(stringResource(R.string.settings_video), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.settings_default_fps))
+        SectionCard(stringResource(R.string.settings_video)) {
+            Text(stringResource(R.string.settings_default_fps), style = MaterialTheme.typography.bodyLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Sampling.FPS_OPTIONS.forEach { fps ->
                     FilterChip(
@@ -121,37 +119,37 @@ private fun SettingsContent(
                     )
                 }
             }
+        }
 
-            HorizontalDivider()
-            Text(stringResource(R.string.settings_notifications), style = MaterialTheme.typography.titleMedium)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.settings_rules_enabled), Modifier.weight(1f))
-                Switch(checked = settings.rulesEnabled, onCheckedChange = onRulesEnabled)
-            }
+        SectionCard(stringResource(R.string.settings_notifications)) {
+            SwitchRow(stringResource(R.string.settings_rules_enabled), settings.rulesEnabled, onRulesEnabled)
+        }
 
-            HorizontalDivider()
-            Text(stringResource(R.string.settings_battery), style = MaterialTheme.typography.titleMedium)
+        SectionCard(stringResource(R.string.settings_battery)) {
             state.batteryUnrestricted?.let { unrestricted ->
                 Text(
                     stringResource(
                         if (unrestricted) R.string.settings_battery_unrestricted else R.string.settings_battery_optimized,
                     ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (unrestricted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
                 )
             }
             Hint(stringResource(R.string.settings_battery_hint))
             OutlinedButton(onClick = onOpenBatterySettings) { Text(stringResource(R.string.settings_battery_open)) }
+        }
 
-            HorizontalDivider()
-            Text(stringResource(R.string.settings_about), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.settings_version, version))
+        SectionCard(stringResource(R.string.settings_about)) {
+            Text(stringResource(R.string.settings_version, version), style = MaterialTheme.typography.bodyLarge)
             Hint(stringResource(R.string.settings_disclaimer))
         }
-    }
-}
 
-@Composable
-private fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SectionCard(stringResource(R.string.settings_developer)) {
+            Row(Modifier.fillMaxWidth()) {
+                TextButton(onClick = onOpenSdkTest) { Text(stringResource(R.string.library_sdk_test)) }
+            }
+        }
+    }
 }
 
 private fun appVersion(context: Context): String =
@@ -165,14 +163,14 @@ private fun openBatterySettings(context: Context) {
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = 0xFF000000, heightDp = 1000)
 @Composable
 private fun SettingsPreview() {
     MyGlyphsTheme {
         SettingsContent(
             state = SettingsUiState(isLoading = false, batteryUnrestricted = false),
             version = "0.1",
-            onBack = {}, onBrightness = {}, onDefaultFps = {}, onRulesEnabled = {}, onOpenBatterySettings = {},
+            onOpenSdkTest = {}, onBrightness = {}, onDefaultFps = {}, onRulesEnabled = {}, onOpenBatterySettings = {},
         )
     }
 }

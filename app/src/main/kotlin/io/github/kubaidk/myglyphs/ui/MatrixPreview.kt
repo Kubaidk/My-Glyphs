@@ -12,6 +12,8 @@ import io.github.kubaidk.myglyphs.core.model.MATRIX_SIZE
 import io.github.kubaidk.myglyphs.core.model.MatrixMask
 import io.github.kubaidk.myglyphs.debug.TestFps
 import io.github.kubaidk.myglyphs.debug.TestPattern
+import io.github.kubaidk.myglyphs.ui.theme.LedOff
+import io.github.kubaidk.myglyphs.ui.theme.LedOn
 
 /**
  * Draws a 13×13 frame as round LEDs. [frame] = null shows the matrix switched off.
@@ -21,12 +23,12 @@ import io.github.kubaidk.myglyphs.debug.TestPattern
 fun MatrixPreview(
     frame: Frame?,
     modifier: Modifier = Modifier,
-    ledColor: Color = Color.White,
-    offColor: Color = Color.DarkGray,
+    ledColor: Color = LedOn,
+    offColor: Color = LedOff,
 ) {
     Canvas(modifier.aspectRatio(1f)) {
         val cell = size.minDimension / MATRIX_SIZE
-        val radius = cell * 0.4f
+        val radius = cell * 0.42f
         for (y in 0 until MATRIX_SIZE) {
             for (x in 0 until MATRIX_SIZE) {
                 if (!MatrixMask.isLed(x, y)) continue

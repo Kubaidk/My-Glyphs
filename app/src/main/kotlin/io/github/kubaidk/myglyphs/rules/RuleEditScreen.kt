@@ -14,21 +14,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +47,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kubaidk.myglyphs.R
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
+import io.github.kubaidk.myglyphs.ui.DetailTopBar
+import io.github.kubaidk.myglyphs.ui.Hint
+import io.github.kubaidk.myglyphs.ui.SectionCard
+import io.github.kubaidk.myglyphs.ui.SwitchRow
 import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
 
 @Composable
@@ -91,13 +93,11 @@ private fun RuleEditContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                navigationIcon = { TextButton(onClick = onClose) { Text(stringResource(R.string.editor_close)) } },
-                title = {
-                    Text(stringResource(if (state.isNew) R.string.rule_edit_new_title else R.string.rule_edit_title))
-                },
+            DetailTopBar(
+                title = stringResource(if (state.isNew) R.string.rule_edit_new_title else R.string.rule_edit_title),
+                onBack = onClose,
                 actions = {
-                    TextButton(onClick = onSave, enabled = state.canSave) {
+                    Button(onClick = onSave, enabled = state.canSave, modifier = Modifier.padding(end = 8.dp)) {
                         Text(stringResource(R.string.save))
                     }
                 },
@@ -110,9 +110,9 @@ private fun RuleEditContent(
         }
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Section(stringResource(R.string.rule_edit_when)) {
+            SectionCard(stringResource(R.string.rule_edit_when)) {
                 OutlinedButton(
                     onClick = { onOpenAppPicker(); pickingApp = true },
                     modifier = Modifier.fillMaxWidth(),
@@ -137,7 +137,7 @@ private fun RuleEditContent(
                 )
             }
 
-            Section(stringResource(R.string.rule_edit_then)) {
+            SectionCard(stringResource(R.string.rule_edit_then)) {
                 AnimationPicker(state, onSelect = { id -> onUpdate { it.copy(animationId = id) } })
                 Text(pluralStringResource(R.plurals.rule_edit_repeat, form.repeatCount, form.repeatCount))
                 Slider(
@@ -159,17 +159,13 @@ private fun RuleEditContent(
                         modifier = Modifier.semantics { contentDescription = increase },
                     ) { Text(stringResource(R.string.rule_edit_plus)) }
                 }
-                Text(
-                    stringResource(R.string.rule_edit_priority_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Hint(stringResource(R.string.rule_edit_priority_hint))
             }
 
-            Section(stringResource(R.string.rule_edit_quiet)) {
-                SwitchRow(stringResource(R.string.rule_edit_quiet_enable), form.quietHours) { on ->
+            SectionCard(stringResource(R.string.rule_edit_quiet)) {
+                SwitchRow(stringResource(R.string.rule_edit_quiet_enable), form.quietHours, { on ->
                     onUpdate { it.copy(quietHours = on) }
-                }
+                })
                 if (form.quietHours) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { editingTime = QuietEnd.START }) {
@@ -182,12 +178,13 @@ private fun RuleEditContent(
                 }
             }
 
-            SwitchRow(stringResource(R.string.rule_edit_enabled), form.enabled) { on -> onUpdate { it.copy(enabled = on) } }
+            SectionCard(title = null) {
+                SwitchRow(stringResource(R.string.rule_edit_enabled), form.enabled, { on -> onUpdate { it.copy(enabled = on) } })
+            }
 
             if (!state.isNew) {
-                HorizontalDivider()
                 TextButton(onClick = { confirmDelete = true }) {
-                    Text(stringResource(R.string.rule_edit_delete), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.rule_edit_delete), color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -225,22 +222,6 @@ private fun RuleEditContent(
 }
 
 private enum class QuietEnd { START, END }
-
-@Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        content()
-    }
-}
-
-@Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
 
 @Composable
 private fun AnimationPicker(state: RuleEditUiState, onSelect: (String) -> Unit) {
@@ -337,7 +318,7 @@ private fun TimeDialog(initialMinute: Int, onConfirm: (Int) -> Unit, onDismiss: 
     )
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = 0xFF000000)
 @Composable
 private fun RuleEditPreview() {
     MyGlyphsTheme {

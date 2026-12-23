@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,22 +17,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,10 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -55,9 +55,13 @@ import io.github.kubaidk.myglyphs.core.video.GrayImage
 import io.github.kubaidk.myglyphs.core.video.Sampling
 import io.github.kubaidk.myglyphs.core.video.ToneMode
 import io.github.kubaidk.myglyphs.ui.AnimatedMatrixPreview
+import io.github.kubaidk.myglyphs.ui.DetailTopBar
+import io.github.kubaidk.myglyphs.ui.Hint
 import io.github.kubaidk.myglyphs.ui.MatrixPreview
+import io.github.kubaidk.myglyphs.ui.SectionCard
+import io.github.kubaidk.myglyphs.ui.SwitchRow
+import io.github.kubaidk.myglyphs.ui.theme.AccentRed
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoScreen(onClose: () -> Unit, viewModel: VideoViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -72,11 +76,13 @@ fun VideoScreen(onClose: () -> Unit, viewModel: VideoViewModel = hiltViewModel()
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.video_title)) },
-                navigationIcon = { TextButton(onClick = onClose) { Text(stringResource(R.string.editor_close)) } },
+            DetailTopBar(
+                title = stringResource(R.string.video_title),
+                onBack = onClose,
                 actions = {
-                    TextButton(onClick = viewModel::save, enabled = state.canSave) { Text(stringResource(R.string.save)) }
+                    Button(onClick = viewModel::save, enabled = state.canSave, modifier = Modifier.padding(end = 8.dp)) {
+                        Text(stringResource(R.string.save))
+                    }
                 },
             )
         },
@@ -100,7 +106,7 @@ private fun VideoBody(state: VideoUiState, viewModel: VideoViewModel) {
     val settings = state.settings
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().height(200.dp),
@@ -137,94 +143,97 @@ private fun VideoBody(state: VideoUiState, viewModel: VideoViewModel) {
                 enabled = state.result != null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                Icon(
+                    painterResource(if (state.isPlayingOnMatrix) R.drawable.ic_stop else R.drawable.ic_play),
+                    contentDescription = null,
+                )
+                Spacer(Modifier.width(8.dp))
                 Text(stringResource(if (state.isPlayingOnMatrix) R.string.editor_stop_animation else R.string.editor_play_animation))
             }
         }
         state.playbackError?.let { Text(stringResource(R.string.demo_status_error, it), color = MaterialTheme.colorScheme.error) }
 
-        SectionTitle(R.string.video_section_clip)
-        val frameCount = state.result?.frames?.size ?: 0
-        Text(
-            pluralStringResource(
-                R.plurals.video_trim_range,
-                frameCount,
-                state.startMs / 1000.0,
-                state.endMs / 1000.0,
-                frameCount,
-            ),
-        )
-        RangeSlider(
-            value = state.startMs.toFloat()..state.endMs.toFloat(),
-            onValueChange = { viewModel.setTrim(it.start.toLong(), it.endInclusive.toLong()) },
-            onValueChangeFinished = viewModel::applyTrim,
-            valueRange = 0f..state.durationMs.toFloat().coerceAtLeast(1f),
-        )
-        Text(stringResource(R.string.video_max_clip, Sampling.MAX_CLIP_MS / 1000), style = MaterialTheme.typography.bodySmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Sampling.FPS_OPTIONS.forEach { fps ->
-                FilterChip(
-                    selected = state.fps == fps,
-                    onClick = { viewModel.setFps(fps) },
-                    label = { Text(stringResource(R.string.video_fps, fps)) },
-                )
-            }
-        }
-
-        SectionTitle(R.string.video_section_crop)
-        LabeledSlider(R.string.video_zoom, settings.zoom, ConversionSettings.MIN_ZOOM..ConversionSettings.MAX_ZOOM) { v ->
-            viewModel.updateSettings { it.copy(zoom = v) }
-        }
-        LabeledSlider(R.string.video_horizontal, settings.centerX, 0f..1f) { v -> viewModel.updateSettings { it.copy(centerX = v) } }
-        LabeledSlider(R.string.video_vertical, settings.centerY, 0f..1f) { v -> viewModel.updateSettings { it.copy(centerY = v) } }
-
-        SectionTitle(R.string.video_section_tone)
-        LabeledSlider(R.string.video_brightness, settings.brightness, -0.5f..0.5f) { v ->
-            viewModel.updateSettings { it.copy(brightness = v) }
-        }
-        LabeledSlider(R.string.video_contrast, settings.contrast, 0.5f..3f) { v -> viewModel.updateSettings { it.copy(contrast = v) } }
-        LabeledSlider(R.string.video_gamma, settings.gamma, 0.3f..3f) { v -> viewModel.updateSettings { it.copy(gamma = v) } }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.video_invert), Modifier.weight(1f))
-            Switch(checked = settings.invert, onCheckedChange = { v -> viewModel.updateSettings { it.copy(invert = v) } })
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ToneMode.entries.forEach { mode ->
-                FilterChip(
-                    selected = settings.mode == mode,
-                    onClick = { viewModel.updateSettings { it.copy(mode = mode) } },
-                    label = { Text(stringResource(mode.label())) },
-                )
-            }
-        }
-        when (settings.mode) {
-            ToneMode.THRESHOLD -> LabeledSlider(R.string.video_threshold, settings.threshold, 0f..1f) { v ->
-                viewModel.updateSettings { it.copy(threshold = v) }
-            }
-            ToneMode.ORDERED_DITHER, ToneMode.ERROR_DIFFUSION -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(2, 3, 4, 8).forEach { levels ->
+        SectionCard(stringResource(R.string.video_section_clip)) {
+            val frameCount = state.result?.frames?.size ?: 0
+            Text(
+                pluralStringResource(
+                    R.plurals.video_trim_range,
+                    frameCount,
+                    state.startMs / 1000.0,
+                    state.endMs / 1000.0,
+                    frameCount,
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            RangeSlider(
+                value = state.startMs.toFloat()..state.endMs.toFloat(),
+                onValueChange = { viewModel.setTrim(it.start.toLong(), it.endInclusive.toLong()) },
+                onValueChangeFinished = viewModel::applyTrim,
+                valueRange = 0f..state.durationMs.toFloat().coerceAtLeast(1f),
+            )
+            Hint(stringResource(R.string.video_max_clip, Sampling.MAX_CLIP_MS / 1000))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Sampling.FPS_OPTIONS.forEach { fps ->
                     FilterChip(
-                        selected = settings.levels == levels,
-                        onClick = { viewModel.updateSettings { it.copy(levels = levels) } },
-                        label = { Text(pluralStringResource(R.plurals.video_levels, levels, levels)) },
+                        selected = state.fps == fps,
+                        onClick = { viewModel.setFps(fps) },
+                        label = { Text(stringResource(R.string.video_fps, fps)) },
                     )
                 }
             }
-            ToneMode.GRAYSCALE -> Unit
         }
 
-        OutlinedTextField(
-            value = state.name,
-            onValueChange = viewModel::setName,
-            label = { Text(stringResource(R.string.library_name)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
+        SectionCard(stringResource(R.string.video_section_crop)) {
+            LabeledSlider(R.string.video_zoom, settings.zoom, ConversionSettings.MIN_ZOOM..ConversionSettings.MAX_ZOOM) { v ->
+                viewModel.updateSettings { it.copy(zoom = v) }
+            }
+            LabeledSlider(R.string.video_horizontal, settings.centerX, 0f..1f) { v -> viewModel.updateSettings { it.copy(centerX = v) } }
+            LabeledSlider(R.string.video_vertical, settings.centerY, 0f..1f) { v -> viewModel.updateSettings { it.copy(centerY = v) } }
+        }
 
-@Composable
-private fun SectionTitle(text: Int) {
-    Text(stringResource(text), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        SectionCard(stringResource(R.string.video_section_tone)) {
+            LabeledSlider(R.string.video_brightness, settings.brightness, -0.5f..0.5f) { v ->
+                viewModel.updateSettings { it.copy(brightness = v) }
+            }
+            LabeledSlider(R.string.video_contrast, settings.contrast, 0.5f..3f) { v -> viewModel.updateSettings { it.copy(contrast = v) } }
+            LabeledSlider(R.string.video_gamma, settings.gamma, 0.3f..3f) { v -> viewModel.updateSettings { it.copy(gamma = v) } }
+            SwitchRow(stringResource(R.string.video_invert), settings.invert, { v -> viewModel.updateSettings { it.copy(invert = v) } })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ToneMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = settings.mode == mode,
+                        onClick = { viewModel.updateSettings { it.copy(mode = mode) } },
+                        label = { Text(stringResource(mode.label())) },
+                    )
+                }
+            }
+            when (settings.mode) {
+                ToneMode.THRESHOLD -> LabeledSlider(R.string.video_threshold, settings.threshold, 0f..1f) { v ->
+                    viewModel.updateSettings { it.copy(threshold = v) }
+                }
+                ToneMode.ORDERED_DITHER, ToneMode.ERROR_DIFFUSION -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(2, 3, 4, 8).forEach { levels ->
+                        FilterChip(
+                            selected = settings.levels == levels,
+                            onClick = { viewModel.updateSettings { it.copy(levels = levels) } },
+                            label = { Text(pluralStringResource(R.plurals.video_levels, levels, levels)) },
+                        )
+                    }
+                }
+                ToneMode.GRAYSCALE -> Unit
+            }
+        }
+
+        SectionCard(title = null) {
+            OutlinedTextField(
+                value = state.name,
+                onValueChange = viewModel::setName,
+                label = { Text(stringResource(R.string.library_name)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
 }
 
 @Composable
@@ -250,7 +259,7 @@ private fun SourcePreview(image: GrayImage, settings: ConversionSettings, modifi
         Canvas(Modifier.fillMaxSize()) {
             val scale = size.width / image.width
             drawCircle(
-                color = Color.Red,
+                color = AccentRed,
                 radius = crop.side / 2 * scale,
                 center = Offset((crop.left + crop.side / 2) * scale, (crop.top + crop.side / 2) * scale),
                 style = Stroke(width = 2.dp.toPx()),

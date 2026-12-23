@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -27,18 +29,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,17 +48,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kubaidk.myglyphs.R
 import io.github.kubaidk.myglyphs.core.data.SampleAnimations
+import io.github.kubaidk.myglyphs.ui.DetailTopBar
 import io.github.kubaidk.myglyphs.ui.MatrixPreview
+import io.github.kubaidk.myglyphs.ui.SectionCard
+import io.github.kubaidk.myglyphs.ui.SwitchRow
 import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
 
 @Composable
@@ -129,7 +132,6 @@ private class EditorActions(
     val onTogglePlay: () -> Unit,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EditorScaffold(state: EditorUiState, snackbar: SnackbarHostState, actions: EditorActions) {
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -138,17 +140,11 @@ private fun EditorScaffold(state: EditorUiState, snackbar: SnackbarHostState, ac
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        state.name.ifBlank { stringResource(R.string.editor_new_title) },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = { TextButton(onClick = requestClose) { Text(stringResource(R.string.editor_close)) } },
+            DetailTopBar(
+                title = state.name.ifBlank { stringResource(R.string.editor_new_title) },
+                onBack = requestClose,
                 actions = {
-                    TextButton(onClick = actions.onSave, enabled = state.canSave) {
+                    Button(onClick = actions.onSave, enabled = state.canSave, modifier = Modifier.padding(end = 8.dp)) {
                         Text(stringResource(R.string.save))
                     }
                 },
@@ -205,45 +201,18 @@ private fun EditorBody(state: EditorUiState, actions: EditorActions) {
         )
 
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BRIGHTNESS_LEVELS.forEach { level ->
-                    FilterChip(
-                        selected = state.brightness == level,
-                        onClick = { actions.onBrightness(level) },
-                        label = { Text(stringResource(R.string.editor_brightness_percent, level * 100 / 255)) },
-                    )
-                }
-                FilterChip(
-                    selected = state.brightness == ERASE,
-                    onClick = { actions.onBrightness(ERASE) },
-                    label = { Text(stringResource(R.string.editor_eraser)) },
-                )
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = actions.onUndo, enabled = state.canUndo) { Text(stringResource(R.string.editor_undo)) }
-                TextButton(onClick = actions.onRedo, enabled = state.canRedo) { Text(stringResource(R.string.editor_redo)) }
-                TextButton(onClick = actions.onClear) { Text(stringResource(R.string.editor_clear)) }
-                TextButton(onClick = actions.onFill) { Text(stringResource(R.string.editor_fill)) }
-            }
-
-            Timeline(state, actions)
-            DurationRow(state, actions)
-
-            OutlinedTextField(
-                value = state.name,
-                onValueChange = actions.onName,
-                label = { Text(stringResource(R.string.library_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            SwitchRow(stringResource(R.string.editor_loop), state.content.loop, actions.onLoop)
-            SwitchRow(stringResource(R.string.editor_onion_skin), state.onionSkin, actions.onOnionSkin)
-            SwitchRow(stringResource(R.string.editor_live_preview), state.livePreview, actions.onLivePreview)
-
             Button(onClick = actions.onTogglePlay, modifier = Modifier.fillMaxWidth()) {
+                Icon(
+                    painterResource(if (state.isPlayingAnimation) R.drawable.ic_stop else R.drawable.ic_play),
+                    contentDescription = null,
+                )
+                Spacer(Modifier.width(8.dp))
                 Text(
                     stringResource(
                         if (state.isPlayingAnimation) R.string.editor_stop_animation else R.string.editor_play_animation,
@@ -252,6 +221,47 @@ private fun EditorBody(state: EditorUiState, actions: EditorActions) {
             }
             state.playbackError?.let {
                 Text(stringResource(R.string.demo_status_error, it), color = MaterialTheme.colorScheme.error)
+            }
+
+            SectionCard(stringResource(R.string.editor_section_brush)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BRIGHTNESS_LEVELS.forEach { level ->
+                        FilterChip(
+                            selected = state.brightness == level,
+                            onClick = { actions.onBrightness(level) },
+                            label = { Text(stringResource(R.string.editor_brightness_percent, level * 100 / 255)) },
+                        )
+                    }
+                    FilterChip(
+                        selected = state.brightness == ERASE,
+                        onClick = { actions.onBrightness(ERASE) },
+                        label = { Text(stringResource(R.string.editor_eraser)) },
+                    )
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = actions.onUndo, enabled = state.canUndo) { Text(stringResource(R.string.editor_undo)) }
+                    TextButton(onClick = actions.onRedo, enabled = state.canRedo) { Text(stringResource(R.string.editor_redo)) }
+                    TextButton(onClick = actions.onClear) { Text(stringResource(R.string.editor_clear)) }
+                    TextButton(onClick = actions.onFill) { Text(stringResource(R.string.editor_fill)) }
+                }
+            }
+
+            SectionCard(stringResource(R.string.editor_section_frames)) {
+                Timeline(state, actions)
+                DurationRow(state, actions)
+            }
+
+            SectionCard(stringResource(R.string.editor_section_animation)) {
+                OutlinedTextField(
+                    value = state.name,
+                    onValueChange = actions.onName,
+                    label = { Text(stringResource(R.string.library_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SwitchRow(stringResource(R.string.editor_loop), state.content.loop, actions.onLoop)
+                SwitchRow(stringResource(R.string.editor_onion_skin), state.onionSkin, actions.onOnionSkin)
+                SwitchRow(stringResource(R.string.editor_live_preview), state.livePreview, actions.onLivePreview)
             }
         }
     }
@@ -336,15 +346,7 @@ private fun DurationRow(state: EditorUiState, actions: EditorActions) {
     }
 }
 
-@Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
-
-@Preview(showBackground = true, heightDp = 900)
+@Preview(showBackground = true, backgroundColor = 0xFF000000, heightDp = 1200)
 @Composable
 private fun EditorPreview() {
     val animation = SampleAnimations.heartbeat()
