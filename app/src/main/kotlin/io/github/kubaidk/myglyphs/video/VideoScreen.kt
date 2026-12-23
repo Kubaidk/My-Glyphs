@@ -26,6 +26,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Scaffold
@@ -188,6 +189,13 @@ private fun VideoBody(state: VideoUiState, viewModel: VideoViewModel) {
         }
 
         SectionCard(stringResource(R.string.video_section_crop)) {
+            OutlinedButton(
+                onClick = viewModel::frameSubject,
+                enabled = state.result != null,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.video_frame_subject))
+            }
             LabeledSlider(R.string.video_zoom, settings.zoom, ConversionSettings.MIN_ZOOM..ConversionSettings.MAX_ZOOM) { v ->
                 viewModel.updateSettings { it.copy(zoom = v) }
             }
@@ -196,6 +204,20 @@ private fun VideoBody(state: VideoUiState, viewModel: VideoViewModel) {
         }
 
         SectionCard(stringResource(R.string.video_section_tone)) {
+            SwitchRow(
+                stringResource(R.string.video_isolate),
+                settings.isolateSubject,
+                { v -> viewModel.updateSettings { it.copy(isolateSubject = v) } },
+                hint = stringResource(R.string.video_isolate_hint),
+            )
+            SwitchRow(
+                stringResource(R.string.video_auto_levels),
+                settings.autoLevels,
+                { v -> viewModel.updateSettings { it.copy(autoLevels = v) } },
+            )
+            LabeledSlider(R.string.video_sharpness, settings.sharpness, 0f..ConversionSettings.MAX_SHARPNESS) { v ->
+                viewModel.updateSettings { it.copy(sharpness = v) }
+            }
             LabeledSlider(R.string.video_brightness, settings.brightness, -0.5f..0.5f) { v ->
                 viewModel.updateSettings { it.copy(brightness = v) }
             }

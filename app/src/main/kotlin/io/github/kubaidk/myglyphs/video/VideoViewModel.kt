@@ -8,8 +8,8 @@ import io.github.kubaidk.myglyphs.core.data.AnimationRepository
 import io.github.kubaidk.myglyphs.core.data.SettingsRepository
 import io.github.kubaidk.myglyphs.core.model.Animation
 import io.github.kubaidk.myglyphs.core.model.SavedAnimation
+import io.github.kubaidk.myglyphs.core.video.ClipConverter
 import io.github.kubaidk.myglyphs.core.video.ConversionSettings
-import io.github.kubaidk.myglyphs.core.video.FrameConverter
 import io.github.kubaidk.myglyphs.core.video.GrayImage
 import io.github.kubaidk.myglyphs.core.video.Sampling
 import io.github.kubaidk.myglyphs.core.video.VideoFrameSource
@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class VideoStatus { LOADING, EXTRACTING, READY, CANCELLED, ERROR }
 
@@ -48,7 +49,7 @@ data class VideoUiState(
     val hasOwnTiming: Boolean = false,
     /** 0..1 while extracting. */
     val progress: Float = 0f,
-    val settings: ConversionSettings = ConversionSettings(),
+    val settings: ConversionSettings = ConversionSettings.AUTO,
     /** A source frame (middle of the clip) for choosing the crop. */
     val source: GrayImage? = null,
     val result: Animation? = null,
@@ -139,8 +140,7 @@ class VideoViewModel @Inject constructor(
     }
 
     private fun convert(clip: Extracted, settings: ConversionSettings): Animation {
-        val frames = clip.images.zip(clip.durationsMs).take(Animation.MAX_FRAMES)
-            .map { (image, duration) -> FrameConverter.convert(image, settings, duration) }
+        val frames = ClipConverter.convert(clip.images.take(Animation.MAX_FRAMES), clip.durationsMs, settings)
         return Animation(frames, loop = true)
     }
 
@@ -185,6 +185,8 @@ class VideoViewModel @Inject constructor(
                 val images = source.extract(uri, samples.map { it.timeUs }) { done, total ->
                     _uiState.update { it.copy(progress = done.toFloat() / total) }
                 }
+                // Only for the first clip: later the crop may already be set by hand.
+                if (extracted.value == null) frameSubject(images)
                 extracted.value = Extracted(images, samples.map { it.durationMs })
                 _uiState.update {
                     it.copy(status = VideoStatus.READY, source = images[images.size / 2], progress = 1f)
@@ -206,6 +208,17 @@ class VideoViewModel @Inject constructor(
     }
 
     // --- Conversion settings -------------------------------------------------------------
+
+    /** Moves and zooms the crop to the subject of the clip. */
+    fun frameSubject() {
+        val images = extracted.value?.images ?: return
+        viewModelScope.launch { frameSubject(images) }
+    }
+
+    private suspend fun frameSubject(images: List<GrayImage>) {
+        val framed = withContext(Dispatchers.Default) { ClipConverter.frameSubject(images, ConversionSettings()) }
+        updateSettings { it.copy(centerX = framed.centerX, centerY = framed.centerY, zoom = framed.zoom) }
+    }
 
     fun updateSettings(transform: (ConversionSettings) -> ConversionSettings) =
         _uiState.update { it.copy(settings = transform(it.settings)) }

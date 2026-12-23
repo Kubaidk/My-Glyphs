@@ -28,6 +28,8 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
 - **Video → animation**: pick a video, trim up to 30 s, choose 5–30 fps, then position and zoom
   the circular crop and tune brightness, contrast, gamma and the tone mode (grayscale,
   threshold, ordered dithering, error diffusion) with a live result preview.
+  By default the converter finds the subject, fits it into the circle and turns the background
+  off, because a lit background makes everything unreadable on 13×13.
 - **GIF → animation**: the same tools for GIFs, keeping the original timing of the frames.
 - **Notification rules**: "when app X posts a notification, play animation Y", separately for
   direct messages, group messages, incoming calls and everything else, optionally only from one
@@ -48,7 +50,7 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
 | Library, import/export                 | ✓                 | ✓            |
 | Pixel editor                           | ✓                 | ✓            |
 | Video → animation                      | ✓                 | ✓            |
-| GIF → animation                        | unit tests only   | not yet      |
+| GIF → animation                        | unit tests only   | ✓            |
 | Notification rules per app             | ✓                 | ✓ (also with the screen off) |
 | Rules for messages, calls and senders  | unit tests only   | not yet      |
 | Quick Settings tile                    | ✓                 | ✓ (also in the background and with the screen off) |

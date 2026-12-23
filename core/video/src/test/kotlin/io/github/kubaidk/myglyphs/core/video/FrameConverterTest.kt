@@ -20,7 +20,7 @@ class FrameConverterTest {
         .filter { (x, y) -> MatrixMask.isLed(x, y) }.map { (x, y) -> this[x, y] }
 
     private fun convert(image: GrayImage, settings: ConversionSettings = gray) =
-        FrameConverter.convert(image, settings, durationMs = 100)
+        ClipConverter.convert(listOf(image), listOf(100L), settings).single()
 
     @Test
     fun `solid image gives the same value on every LED and zero outside the mask`() {
@@ -61,7 +61,18 @@ class FrameConverterTest {
         assertEquals(FrameConverter.Crop(25f, 125f, 50f), crop)
 
         // Out-of-range zoom is clamped instead of breaking the crop.
-        assertEquals(200f, FrameConverter.cropOf(image, gray.copy(zoom = 0f)).side)
+        assertEquals(400f, FrameConverter.cropOf(image, gray.copy(zoom = 0f)).side)
+    }
+
+    @Test
+    fun `zooming out shows the whole wide video with dark bars`() {
+        val wide = GrayImage.of(200, 100) { _, _ -> 255 }
+        val settings = gray.copy(zoom = 0.5f)
+        assertEquals(FrameConverter.Crop(0f, -50f, 200f), FrameConverter.cropOf(wide, settings))
+        val frame = convert(wide, settings)
+        assertEquals(255, frame[6, 6])
+        assertEquals(0, frame[6, 1])
+        assertEquals(0, frame[6, 11])
     }
 
     @Test

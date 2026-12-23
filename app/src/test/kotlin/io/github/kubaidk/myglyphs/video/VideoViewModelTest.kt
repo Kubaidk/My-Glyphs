@@ -3,6 +3,7 @@ package io.github.kubaidk.myglyphs.video
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import io.github.kubaidk.myglyphs.core.video.ConversionSettings
 import io.github.kubaidk.myglyphs.core.video.GrayImage
 import io.github.kubaidk.myglyphs.core.video.ToneMode
 import io.github.kubaidk.myglyphs.core.video.VideoFrameSource
@@ -33,6 +34,7 @@ class VideoViewModelTest {
         val requests = mutableListOf<List<Long>>()
         var failInfo = false
         var ownDurations: List<Long>? = null
+        var image = GrayImage.of(32, 18) { _, _ -> 40 }
         /** When set, extraction waits for it (to test cancelling). */
         var gate: CompletableDeferred<Unit>? = null
 
@@ -49,7 +51,7 @@ class VideoViewModelTest {
             requests += timestampsUs
             gate?.await()
             onProgress(timestampsUs.size, timestampsUs.size)
-            return timestampsUs.map { GrayImage.of(32, 18) { _, _ -> 40 } }
+            return timestampsUs.map { image }
         }
     }
 
@@ -92,7 +94,10 @@ class VideoViewModelTest {
             assertEquals(5_000L, state.endMs)
             assertEquals(50, state.result!!.frames.size)
             assertEquals(100L, state.result!!.frames[0].durationMs)
-            assertEquals(40, state.result!!.frames[0][6, 6])
+            assertEquals(ConversionSettings.AUTO, state.settings)
+
+            vm.updateSettings { ConversionSettings() }
+            awaitState { it.result?.frames?.get(0)?.get(6, 6) == 40 }
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(1, source.requests.size)
@@ -139,7 +144,7 @@ class VideoViewModelTest {
         vm.uiState.test {
             awaitState { it.result != null }
 
-            vm.updateSettings { it.copy(invert = true, mode = ToneMode.GRAYSCALE) }
+            vm.updateSettings { ConversionSettings(invert = true, mode = ToneMode.GRAYSCALE) }
             val inverted = awaitState { it.result?.frames?.get(0)?.get(6, 6) == 215 }
             assertEquals(50, inverted.result!!.frames.size)
             assertEquals(1, source.requests.size)
@@ -164,6 +169,26 @@ class VideoViewModelTest {
             source.gate = null
             vm.extract()
             awaitState { it.status == VideoStatus.READY && it.result != null }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `crop is set to the subject once, then only on request`() = runVmTest {
+        source.image = GrayImage.of(32, 18) { x, y -> if (x in 22..27 && y in 6..11) 255 else 40 }
+        val vm = viewModel()
+        vm.uiState.test {
+            val framed = awaitState { it.status == VideoStatus.READY && it.result != null }.settings
+            assertTrue("$framed", framed.centerX > 0.7f && framed.zoom > 1f)
+
+            vm.updateSettings { it.copy(centerX = 0.1f) }
+            awaitState { it.settings.centerX == 0.1f }
+            vm.setFps(20)
+            val again = awaitState { it.status == VideoStatus.READY && it.result?.frames?.size == 100 }
+            assertEquals(0.1f, again.settings.centerX)
+
+            vm.frameSubject()
+            awaitState { it.settings.centerX == framed.centerX }
             cancelAndIgnoreRemainingEvents()
         }
     }

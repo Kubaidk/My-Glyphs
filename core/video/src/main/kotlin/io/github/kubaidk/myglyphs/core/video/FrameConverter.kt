@@ -4,26 +4,34 @@ import io.github.kubaidk.myglyphs.core.model.Frame
 import io.github.kubaidk.myglyphs.core.model.MATRIX_CELLS
 import io.github.kubaidk.myglyphs.core.model.MATRIX_SIZE
 import io.github.kubaidk.myglyphs.core.model.MatrixMask
+import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * Turns one video image into one matrix [Frame]: square crop → downscale to 13×13 (area
- * average, so thin details don't flicker in and out) → tone mapping → quantize/dither →
- * LED mask. Pure Kotlin, unit-tested on synthetic images.
+ * The per-image steps of [ClipConverter]: square crop → downscale to 13×13 (area average, so
+ * thin details don't flicker in and out), and later tone mapping → quantize/dither → LED mask.
+ * Pure Kotlin, unit-tested on synthetic images.
  */
 object FrameConverter {
 
     /** Sample points per cell side used to average the source area of a cell. */
-    private const val SUPERSAMPLE = 4
+    private const val SUPERSAMPLE = 6
 
     private val BAYER_4X4 = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
 
-    fun convert(image: GrayImage, settings: ConversionSettings, durationMs: Long): Frame {
-        val values = downscale(image, cropOf(image, settings))
-        for (i in values.indices) values[i] = tone(values[i], settings)
+    /**
+     * Average brightness (0..1) of the area of each matrix cell.
+     * @param background if set, the difference from this brightness is averaged instead
+     */
+    internal fun cells(image: GrayImage, settings: ConversionSettings, background: Int?): FloatArray =
+        downscale(image, cropOf(image, settings), background)
+
+    internal fun toFrame(cells: FloatArray, settings: ConversionSettings, durationMs: Long): Frame {
+        val values = FloatArray(cells.size) { tone(cells[it], settings) }
         return Frame(quantize(values, settings), durationMs)
     }
 
@@ -33,14 +41,20 @@ object FrameConverter {
     fun cropOf(image: GrayImage, settings: ConversionSettings): Crop {
         val zoom = settings.zoom.coerceIn(ConversionSettings.MIN_ZOOM, ConversionSettings.MAX_ZOOM)
         val side = min(image.width, image.height) / zoom
-        // Keep the whole square inside the image.
-        val cx = (settings.centerX.coerceIn(0f, 1f) * image.width).coerceIn(side / 2, image.width - side / 2)
-        val cy = (settings.centerY.coerceIn(0f, 1f) * image.height).coerceIn(side / 2, image.height - side / 2)
-        return Crop(cx - side / 2, cy - side / 2, side)
+        return Crop(
+            left = cropStart(settings.centerX, image.width, side),
+            top = cropStart(settings.centerY, image.height, side),
+            side = side,
+        )
     }
 
-    /** Average brightness (0..1) of each matrix cell's area of the crop. */
-    private fun downscale(image: GrayImage, crop: Crop): FloatArray {
+    /** Keeps the square inside the image, or the image inside the square if that is larger. */
+    private fun cropStart(center: Float, length: Int, side: Float): Float {
+        val room = length - side
+        return (center.coerceIn(0f, 1f) * length - side / 2).coerceIn(min(0f, room), max(0f, room))
+    }
+
+    private fun downscale(image: GrayImage, crop: Crop, background: Int?): FloatArray {
         val cellSide = crop.side / MATRIX_SIZE
         val result = FloatArray(MATRIX_CELLS)
         for (cy in 0 until MATRIX_SIZE) {
@@ -50,7 +64,8 @@ object FrameConverter {
                     for (sx in 0 until SUPERSAMPLE) {
                         val x = crop.left + (cx + (sx + 0.5f) / SUPERSAMPLE) * cellSide
                         val y = crop.top + (cy + (sy + 0.5f) / SUPERSAMPLE) * cellSide
-                        sum += bilinear(image, x, y)
+                        if (x < 0 || y < 0 || x > image.width || y > image.height) continue // stays dark
+                        sum += bilinear(image, x, y, background)
                     }
                 }
                 result[cy * MATRIX_SIZE + cx] = sum / (SUPERSAMPLE * SUPERSAMPLE * 255f)
@@ -60,7 +75,8 @@ object FrameConverter {
     }
 
     /** Pixel centres are at +0.5; positions outside are clamped to the edge. */
-    private fun bilinear(image: GrayImage, x: Float, y: Float): Float {
+    private fun bilinear(image: GrayImage, x: Float, y: Float, background: Int?): Float {
+        fun value(px: Int, py: Int) = if (background == null) image[px, py] else abs(image[px, py] - background)
         val fx = (x - 0.5f).coerceIn(0f, (image.width - 1).toFloat())
         val fy = (y - 0.5f).coerceIn(0f, (image.height - 1).toFloat())
         val x0 = floor(fx).toInt()
@@ -69,8 +85,8 @@ object FrameConverter {
         val y1 = min(y0 + 1, image.height - 1)
         val tx = fx - x0
         val ty = fy - y0
-        val top = image[x0, y0] * (1 - tx) + image[x1, y0] * tx
-        val bottom = image[x0, y1] * (1 - tx) + image[x1, y1] * tx
+        val top = value(x0, y0) * (1 - tx) + value(x1, y0) * tx
+        val bottom = value(x0, y1) * (1 - tx) + value(x1, y1) * tx
         return top * (1 - ty) + bottom * ty
     }
 

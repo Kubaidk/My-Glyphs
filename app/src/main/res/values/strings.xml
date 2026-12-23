@@ -99,10 +99,15 @@
     <string name="video_own_timing">Frames keep the timing of the GIF.</string>
     <string name="video_fps">%1$d fps</string>
     <string name="video_section_crop">Crop</string>
+    <string name="video_frame_subject">Fit to the subject</string>
     <string name="video_zoom">Zoom</string>
     <string name="video_horizontal">Horizontal position</string>
     <string name="video_vertical">Vertical position</string>
     <string name="video_section_tone">Look</string>
+    <string name="video_isolate">Light up only the subject</string>
+    <string name="video_isolate_hint">Turns the background off. Works best with a plain background.</string>
+    <string name="video_auto_levels">Automatic contrast</string>
+    <string name="video_sharpness">Sharpness</string>
     <string name="video_brightness">Brightness</string>
     <string name="video_contrast">Contrast</string>
     <string name="video_gamma">Gamma</string>

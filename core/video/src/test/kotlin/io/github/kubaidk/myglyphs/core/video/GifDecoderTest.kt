@@ -142,7 +142,9 @@ class GifDecoderTest {
     fun `a 13x13 pixel art gif arrives on the matrix sharp`() {
         val pixels = List(169) { i -> if ((i % 13 + i / 13) % 2 == 0) 1 else 0 }
         val canvas = GifDecoder(GifWriter(13, 13).frame(pixels).build()).frames().first().canvas
-        val frame = FrameConverter.convert(GrayImage(13, 13, canvas).scaledTo(160), ConversionSettings(), 100)
+        val frame = ClipConverter.convert(
+            listOf(GrayImage(13, 13, canvas).scaledTo(160)), listOf(100L), ConversionSettings(),
+        ).single()
         assertTrue("lit: ${frame[6, 6]}", frame[6, 6] > 230)
         assertTrue("dark: ${frame[7, 6]}", frame[7, 6] < 25)
     }
