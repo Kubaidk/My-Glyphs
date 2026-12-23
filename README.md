@@ -31,6 +31,8 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
   By default the converter finds the subject, fits it into the circle and turns the background
   off, because a lit background makes everything unreadable on 13×13.
 - **GIF → animation**: the same tools for GIFs, keeping the original timing of the frames.
+- **Share to My Glyphs**: send a GIF, a video or an exported animation from any app with its
+  Share button. The app itself needs no internet access.
 - **Notification rules**: "when app X posts a notification, play animation Y", separately for
   direct messages, group messages, incoming calls and everything else, optionally only from one
   person. Calls loop until you answer, decline, or pick up a face-down phone and look at it.
@@ -51,6 +53,7 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
 | Pixel editor                           | ✓                 | ✓            |
 | Video → animation                      | ✓                 | ✓            |
 | GIF → animation                        | unit tests only   | ✓            |
+| Sharing into the app                   | unit tests only   | not yet      |
 | Notification rules per app             | ✓                 | ✓ (also with the screen off) |
 | Rules for messages, calls and senders  | unit tests only   | not yet      |
 | Quick Settings tile                    | ✓                 | ✓ (also in the background and with the screen off) |

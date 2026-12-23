@@ -66,6 +66,8 @@ import java.time.Instant
 @Composable
 fun LibraryScreen(
     onOpenEditor: (id: String) -> Unit,
+    importUri: String? = null,
+    onImportStarted: () -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -75,6 +77,13 @@ fun LibraryScreen(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
             snackbar.showSnackbar(resources.getString(message.textRes(), *message.args()))
+        }
+    }
+
+    LaunchedEffect(importUri) {
+        if (importUri != null) {
+            onImportStarted()
+            viewModel.import(importUri)
         }
     }
 

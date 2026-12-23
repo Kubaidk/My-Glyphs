@@ -13,7 +13,11 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -37,6 +41,7 @@ import io.github.kubaidk.myglyphs.rules.RuleEditScreen
 import io.github.kubaidk.myglyphs.rules.RuleEditViewModel
 import io.github.kubaidk.myglyphs.rules.RulesScreen
 import io.github.kubaidk.myglyphs.settings.SettingsScreen
+import io.github.kubaidk.myglyphs.share.SharedContent
 import io.github.kubaidk.myglyphs.video.VideoScreen
 import io.github.kubaidk.myglyphs.video.VideoViewModel
 
@@ -67,10 +72,12 @@ private enum class TopLevel(val route: String, @StringRes val label: Int, @Drawa
 }
 
 @Composable
-fun MyGlyphsNavHost() {
+fun MyGlyphsNavHost(shared: SharedContent? = null) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
+    // Kept until handled, so coming back to the library does not import the file again.
+    var importUri by rememberSaveable { mutableStateOf((shared as? SharedContent.AnimationFile)?.uri) }
     val showBottomBar = TopLevel.entries.any { it.route == destination?.route }
 
     Scaffold(
@@ -91,7 +98,11 @@ fun MyGlyphsNavHost() {
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(Routes.LIBRARY) {
-                LibraryScreen(onOpenEditor = { id -> navController.navigate(Routes.editor(id)) })
+                LibraryScreen(
+                    onOpenEditor = { id -> navController.navigate(Routes.editor(id)) },
+                    importUri = importUri,
+                    onImportStarted = { importUri = null },
+                )
             }
             composable(Routes.CREATE) {
                 CreateScreen(
@@ -134,6 +145,10 @@ fun MyGlyphsNavHost() {
                 EditorScreen(onClose = { navController.popBackStack() })
             }
             composable(Routes.SDK_TEST) { SdkTestScreen() }
+        }
+        // Here and not above the Scaffold: the graph must be set before navigating.
+        LaunchedEffect(shared) {
+            if (shared is SharedContent.Media) navController.navigate(Routes.video(shared.uri))
         }
     }
 }

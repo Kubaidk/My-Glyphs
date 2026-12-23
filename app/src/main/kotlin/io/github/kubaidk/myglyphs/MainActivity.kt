@@ -7,6 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.kubaidk.myglyphs.share.sharedContent
 import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
 
 @AndroidEntryPoint
@@ -18,9 +19,11 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
+        // After a rotation the navigation state already contains what was shared.
+        val shared = if (savedInstanceState == null) intent.sharedContent() else null
         setContent {
             MyGlyphsTheme {
-                MyGlyphsNavHost()
+                MyGlyphsNavHost(shared)
             }
         }
     }

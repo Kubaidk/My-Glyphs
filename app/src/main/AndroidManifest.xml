@@ -28,6 +28,16 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Share button of other apps: GIFs and videos to convert, exported animations. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="image/gif" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
         </activity>
 
         <service

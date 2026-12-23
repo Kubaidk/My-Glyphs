@@ -113,6 +113,9 @@ class LibraryViewModel @Inject constructor(
                 LibraryMessage.ImportFailed(e.toImportError())
             } catch (e: IOException) {
                 LibraryMessage.ImportFailed(ImportError.READ_FAILED)
+            } catch (e: SecurityException) {
+                // A file shared by another app without the permission to read it.
+                LibraryMessage.ImportFailed(ImportError.READ_FAILED)
             }
             _messages.send(message)
         }
