@@ -236,4 +236,6 @@
     <string name="settings_disclaimer">Unofficial app, not affiliated with or endorsed by Nothing Technology Limited. Non-commercial, open source.</string>
     <string name="rule_edit_recent">Recent notifications</string>
     <string name="rule_edit_all_apps">All apps</string>
+    <string name="rule_edit_search_apps">Search apps</string>
+    <string name="rule_edit_no_apps_found">No app found</string>
 </resources>

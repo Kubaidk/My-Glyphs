@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -347,31 +347,49 @@ private fun AppPickerDialog(
     onPickRecent: (RecentChoice) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val recent = remember(state.recentSources, query) {
+        state.recentSources.filter { AppSearch.matches(it.label, query) }
+    }
+    val apps = remember(state.apps, query) { state.apps?.filter { AppSearch.matches(it.label, query) } }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.rule_edit_choose_app)) },
         text = {
-            LazyColumn(Modifier.heightIn(max = 480.dp)) {
-                if (state.recentSources.isNotEmpty()) {
-                    item { PickerHeader(stringResource(R.string.rule_edit_recent)) }
-                    items(state.recentSources, key = { "r:${it.packageName}:${it.channelId}:${it.kind}" }) { source ->
-                        val kind = stringResource(source.kind.labelRes())
-                        PickerRow(
-                            packageName = source.packageName,
-                            title = source.label,
-                            subtitle = source.channelId?.takeIf { source.kind == NotificationKind.OTHER }
-                                ?.let { "$kind · $it" } ?: kind,
-                            onClick = { onPickRecent(source) },
-                        )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text(stringResource(R.string.rule_edit_search_apps)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                // Fixed height, so the dialog does not jump while the results change.
+                LazyColumn(Modifier.fillMaxWidth().height(400.dp)) {
+                    if (recent.isNotEmpty()) {
+                        item { PickerHeader(stringResource(R.string.rule_edit_recent)) }
+                        items(recent, key = { "r:${it.packageName}:${it.channelId}:${it.kind}" }) { source ->
+                            val kind = stringResource(source.kind.labelRes())
+                            PickerRow(
+                                packageName = source.packageName,
+                                title = source.label,
+                                subtitle = source.channelId?.takeIf { source.kind == NotificationKind.OTHER }
+                                    ?.let { "$kind · $it" } ?: kind,
+                                onClick = { onPickRecent(source) },
+                            )
+                        }
                     }
-                    item { PickerHeader(stringResource(R.string.rule_edit_all_apps)) }
-                }
-                val apps = state.apps
-                if (apps == null) {
-                    item { CircularProgressIndicator(Modifier.padding(16.dp)) }
-                } else {
-                    items(apps, key = { "a:${it.packageName}" }) { app ->
-                        PickerRow(app.packageName, app.label, subtitle = null, onClick = { onPickApp(app.packageName) })
+                    if (apps == null) {
+                        item { CircularProgressIndicator(Modifier.padding(16.dp)) }
+                    } else if (apps.isEmpty() && recent.isEmpty()) {
+                        item { Hint(stringResource(R.string.rule_edit_no_apps_found)) }
+                    } else {
+                        if (recent.isNotEmpty() && apps.isNotEmpty()) {
+                            item { PickerHeader(stringResource(R.string.rule_edit_all_apps)) }
+                        }
+                        items(apps, key = { "a:${it.packageName}" }) { app ->
+                            PickerRow(app.packageName, app.label, subtitle = null, onClick = { onPickApp(app.packageName) })
+                        }
                     }
                 }
             }
