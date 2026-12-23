@@ -44,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -57,6 +58,7 @@ import io.github.kubaidk.myglyphs.R
 import io.github.kubaidk.myglyphs.core.data.SampleAnimations
 import io.github.kubaidk.myglyphs.core.data.file.AnimationFile
 import io.github.kubaidk.myglyphs.core.model.SavedAnimation
+import io.github.kubaidk.myglyphs.share.shareAnimationFile
 import io.github.kubaidk.myglyphs.ui.AnimatedMatrixPreview
 import io.github.kubaidk.myglyphs.ui.MatrixPreview
 import io.github.kubaidk.myglyphs.ui.TabHeader
@@ -78,6 +80,11 @@ fun LibraryScreen(
         viewModel.messages.collect { message ->
             snackbar.showSnackbar(resources.getString(message.textRes(), *message.args()))
         }
+    }
+
+    val context = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.shareUris.collect { context.shareAnimationFile(it) }
     }
 
     LaunchedEffect(importUri) {
@@ -109,6 +116,7 @@ fun LibraryScreen(
             onRename = viewModel::rename,
             onDelete = viewModel::delete,
             onSetFavorite = viewModel::setFavorite,
+            onShare = viewModel::share,
             onExport = { animation ->
                 pendingExportId = animation.id
                 exportLauncher.launch(AnimationFile.suggestedFileName(animation.name))
@@ -123,6 +131,7 @@ private class LibraryActions(
     val onTogglePlay: (SavedAnimation) -> Unit,
     val onRename: (id: String, name: String) -> Unit,
     val onDelete: (id: String) -> Unit,
+    val onShare: (SavedAnimation) -> Unit,
     val onExport: (SavedAnimation) -> Unit,
     val onSetFavorite: (id: String, favorite: Boolean) -> Unit,
 )
@@ -168,6 +177,7 @@ private fun LibraryContent(state: LibraryUiState, snackbar: SnackbarHostState, a
                         onTogglePlay = { actions.onTogglePlay(animation) },
                         onEdit = { actions.onOpenEditor(animation.id) },
                         onRename = { renaming = animation },
+                        onShare = { actions.onShare(animation) },
                         onExport = { actions.onExport(animation) },
                         onDelete = { deleting = animation },
                     )
@@ -238,6 +248,7 @@ private fun AnimationTile(
     onTogglePlay: () -> Unit,
     onEdit: () -> Unit,
     onRename: () -> Unit,
+    onShare: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -318,6 +329,10 @@ private fun AnimationTile(
                             onClick = { menuOpen = false; onRename() },
                         )
                         DropdownMenuItem(
+                            text = { Text(stringResource(R.string.library_share)) },
+                            onClick = { menuOpen = false; onShare() },
+                        )
+                        DropdownMenuItem(
                             text = { Text(stringResource(R.string.library_export)) },
                             onClick = { menuOpen = false; onExport() },
                         )
@@ -387,7 +402,7 @@ private fun LibraryContentPreview() {
                 favoriteIds = setOf(samples[0].id),
             ),
             snackbar = remember { SnackbarHostState() },
-            actions = LibraryActions({}, {}, {}, { _, _ -> }, {}, {}, { _, _ -> }),
+            actions = LibraryActions({}, {}, {}, { _, _ -> }, {}, {}, {}, { _, _ -> }),
         )
     }
 }

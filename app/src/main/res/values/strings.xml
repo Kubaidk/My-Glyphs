@@ -36,7 +36,9 @@
     <string name="library_more">More</string>
     <string name="library_rename">Rename</string>
     <string name="library_name">Name</string>
-    <string name="library_export">Export</string>
+    <string name="library_share">Share</string>
+    <string name="library_share_title">Share animation</string>
+    <string name="library_export">Save to a file</string>
     <string name="library_delete">Delete</string>
     <string name="library_delete_title">Delete animation?</string>
     <string name="library_delete_text">"%1$s" will be removed from the library.</string>

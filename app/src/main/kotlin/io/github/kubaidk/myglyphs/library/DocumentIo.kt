@@ -1,20 +1,25 @@
 package io.github.kubaidk.myglyphs.library
 
 import android.content.Context
+import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Reads/writes documents the user picked with the system file picker. Takes the uri as a
+ * Reads/writes documents the user picked with the system file picker or shares. Takes the uri as a
  * String so ViewModels stay free of android.net.Uri and can be unit-tested on the JVM.
  */
 interface DocumentIo {
     suspend fun readText(uri: String): String
     suspend fun writeText(uri: String, text: String)
+
+    /** Stores [text] as a temporary file other apps can be given access to. @return its uri */
+    suspend fun createShareable(fileName: String, text: String): String
 }
 
 class ContentResolverDocumentIo @Inject constructor(
@@ -35,6 +40,13 @@ class ContentResolverDocumentIo @Inject constructor(
         val stream = context.contentResolver.openOutputStream(uri.toUri(), "wt")
             ?: throw IOException("Cannot write $uri")
         stream.use { it.write(text.encodeToByteArray()) }
+    }
+
+    override suspend fun createShareable(fileName: String, text: String): String = withContext(Dispatchers.IO) {
+        // In the cache, so the system cleans it up. The folder is listed in res/xml/file_paths.xml.
+        val folder = File(context.cacheDir, "shared").apply { mkdirs() }
+        val file = File(folder, fileName).apply { writeText(text) }
+        FileProvider.getUriForFile(context, "${context.packageName}.files", file).toString()
     }
 
     private companion object {

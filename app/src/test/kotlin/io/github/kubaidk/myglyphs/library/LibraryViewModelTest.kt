@@ -28,9 +28,14 @@ class LibraryViewModelTest {
 
     private class FakeDocuments : DocumentIo {
         val files = mutableMapOf<String, String>()
+        var failSharing = false
         override suspend fun readText(uri: String) = files[uri] ?: throw IOException("missing")
         override suspend fun writeText(uri: String, text: String) {
             files[uri] = text
+        }
+        override suspend fun createShareable(fileName: String, text: String): String {
+            if (failSharing) throw IOException("disk full")
+            return "content://shared/$fileName".also { files[it] = text }
         }
     }
 
@@ -137,6 +142,26 @@ class LibraryViewModelTest {
         }
         assertEquals(2, repository.items.value.size)
         assertEquals(looping, repository.items.value.first().animation)
+    }
+
+    @Test
+    fun `shared file can be imported again`() = runVmTest {
+        val saved = repository.add("Wave", looping)
+        viewModel.shareUris.test {
+            viewModel.share(saved)
+            assertEquals("content://shared/Wave.myglyphs.json", awaitItem())
+        }
+        viewModel.import("content://shared/Wave.myglyphs.json")
+        assertEquals(listOf(looping, looping), repository.items.value.map { it.animation })
+    }
+
+    @Test
+    fun `sharing that fails is reported`() = runVmTest {
+        documents.failSharing = true
+        viewModel.messages.test {
+            viewModel.share(repository.add("Wave", looping))
+            assertEquals(LibraryMessage.ExportFailed, awaitItem())
+        }
     }
 
     @Test

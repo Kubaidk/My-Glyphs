@@ -54,6 +54,11 @@ class LibraryViewModel @Inject constructor(
     private val _messages = Channel<LibraryMessage>(Channel.BUFFERED)
     val messages: Flow<LibraryMessage> = _messages.receiveAsFlow()
 
+    private val _shareUris = Channel<String>(Channel.BUFFERED)
+
+    /** Files ready to be handed to the system share sheet. */
+    val shareUris: Flow<String> = _shareUris.receiveAsFlow()
+
     val uiState: StateFlow<LibraryUiState> = combine(
         repository.observeAll(),
         requestedId,
@@ -134,6 +139,17 @@ class LibraryViewModel @Inject constructor(
                 LibraryMessage.ExportFailed
             }
             _messages.send(message)
+        }
+    }
+
+    fun share(animation: SavedAnimation) {
+        viewModelScope.launch {
+            try {
+                val name = AnimationFile.suggestedFileName(animation.name)
+                _shareUris.send(documents.createShareable(name, AnimationFile.export(animation)))
+            } catch (e: IOException) {
+                _messages.send(LibraryMessage.ExportFailed)
+            }
         }
     }
 
