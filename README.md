@@ -24,6 +24,7 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
   `.myglyphs.json` files. Three sample animations to start with.
 - **Ready-made glyphs**: 15 built-in animations (envelope, typing bubble, ringing phone, bell,
   heart, …) to try on the matrix and add to the library.
+- **Scrolling text**: type a message and it moves across the matrix, including accented letters.
 - **Pixel editor** for the 13×13 matrix: four brightness levels and an eraser, lines by
   dragging, frame timeline (add, duplicate, delete, reorder), per-frame duration, onion skin,
   undo/redo and a live preview on the matrix while you draw.
@@ -55,6 +56,7 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
 | Playing animations on the Glyph Matrix | ✓                 | ✓            |
 | Library, import/export                 | ✓                 | ✓            |
 | Ready-made glyphs                      | unit tests only   | not yet      |
+| Scrolling text                         | unit tests only   | not yet      |
 | Pixel editor                           | ✓                 | ✓            |
 | Video → animation                      | ✓                 | ✓            |
 | GIF → animation                        | unit tests only   | ✓            |

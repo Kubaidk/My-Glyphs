@@ -18,10 +18,19 @@
     <string name="create_gallery_text">Envelope, ringing phone, bell, heart and more</string>
     <string name="create_draw_title">Draw</string>
     <string name="create_draw_text">Paint it frame by frame on the 13×13 matrix</string>
+    <string name="create_text_title">Text</string>
+    <string name="create_text_text">Write a message that scrolls across the matrix</string>
     <string name="create_video_title">From a video</string>
     <string name="create_video_text">Trim, crop and convert any video</string>
     <string name="create_gif_title">From a GIF</string>
     <string name="create_gif_text">Keeps the timing of its frames; small pixel art works best</string>
+
+    <!-- Text -->
+    <string name="text_title">Text</string>
+    <string name="text_label">Your text</string>
+    <string name="text_length">%1$d/%2$d</string>
+    <string name="text_speed">Speed: %1$d</string>
+    <string name="text_unsupported">Some characters, such as emoji, cannot be shown and are left out.</string>
 
     <!-- Gallery -->
     <string name="gallery_title">Ready-made</string>

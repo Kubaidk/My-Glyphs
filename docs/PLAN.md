@@ -63,7 +63,7 @@ Each phase ends with something I can run on the phone. Don't start the next phas
 ## Ideas for later
 Not scheduled; discuss before starting.
 
-- **Scrolling text** on the matrix, also as a notification animation (e.g. the sender's name).
+- **Sender's name as scrolling text** when a notification arrives (fixed texts work already).
 - **Several notifications waiting:** take turns instead of the newest replacing the others.
 - **Charging animation** with the battery level.
 - **Timer:** a shrinking ring with an animation at the end.
