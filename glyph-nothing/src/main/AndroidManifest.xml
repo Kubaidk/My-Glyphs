@@ -14,6 +14,28 @@
         <meta-data
             android:name="NothingKey"
             android:value="test" />
+
+        <service
+            android:name=".ClockToyService"
+            android:exported="true"
+            android:label="@string/clock_toy_name"
+            android:process=":clock">
+            <intent-filter>
+                <action android:name="com.nothing.glyph.TOY" />
+            </intent-filter>
+            <meta-data
+                android:name="com.nothing.glyph.toy.name"
+                android:resource="@string/clock_toy_name" />
+            <meta-data
+                android:name="com.nothing.glyph.toy.image"
+                android:resource="@drawable/img_clock_toy" />
+            <meta-data
+                android:name="com.nothing.glyph.toy.summary"
+                android:resource="@string/clock_toy_summary" />
+            <meta-data
+                android:name="com.nothing.glyph.toy.aod_support"
+                android:value="1" />
+        </service>
     </application>
 
 </manifest>

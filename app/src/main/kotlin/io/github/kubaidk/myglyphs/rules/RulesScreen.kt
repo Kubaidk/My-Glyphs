@@ -51,6 +51,7 @@ import io.github.kubaidk.myglyphs.ui.AnimatedMatrixPreview
 import io.github.kubaidk.myglyphs.ui.Hint
 import io.github.kubaidk.myglyphs.ui.SectionCard
 import io.github.kubaidk.myglyphs.ui.TabHeader
+import io.github.kubaidk.myglyphs.ui.openGlyphSettings
 import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -76,7 +77,7 @@ fun RulesScreen(
         onSetEnabled = viewModel::setEnabled,
         onGrantAccess = { openNotificationAccessSettings(context) },
         onOpenAppInfo = { openAppInfo(context) },
-        onOpenSettings = { openSettings(context) },
+        onOpenSettings = { openGlyphSettings(context) },
     )
 }
 
@@ -308,14 +309,6 @@ private fun openAppInfo(context: Context) {
     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
     try {
         context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-    }
-}
-
-/** Nothing documents no intent for its Glyph screen, so this opens the main settings. */
-private fun openSettings(context: Context) {
-    try {
-        context.startActivity(Intent(Settings.ACTION_SETTINGS))
     } catch (_: ActivityNotFoundException) {
     }
 }

@@ -64,7 +64,6 @@ Each phase ends with something I can run on the phone. Don't start the next phas
 Not scheduled; discuss before starting.
 
 - **Sender's name as scrolling text** when a notification arrives (fixed texts work already).
-- **Clock as a Glyph Toy** for the always-on display. Try first how AOD toys work on the 4a Pro.
 - **Music visualizer.** Needs access to audio or the microphone; may be too fast for the matrix.
 - **WebP import** next to GIF.
 - **Backup** of all animations and rules in one file.

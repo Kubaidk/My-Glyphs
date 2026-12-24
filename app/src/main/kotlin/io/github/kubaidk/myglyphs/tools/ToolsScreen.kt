@@ -1,6 +1,7 @@
 package io.github.kubaidk.myglyphs.tools
 
 import android.Manifest
+import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -22,8 +23,10 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -31,33 +34,41 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kubaidk.myglyphs.R
 import io.github.kubaidk.myglyphs.core.data.TimerGlyph
+import io.github.kubaidk.myglyphs.core.model.ClockGlyph
+import io.github.kubaidk.myglyphs.core.model.Frame
 import io.github.kubaidk.myglyphs.ui.Hint
 import io.github.kubaidk.myglyphs.ui.MatrixPreview
 import io.github.kubaidk.myglyphs.ui.SectionCard
 import io.github.kubaidk.myglyphs.ui.TabHeader
+import io.github.kubaidk.myglyphs.ui.openGlyphSettings
 import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
 import kotlin.math.roundToInt
 
-/** Bottom-bar tab with useful things for the matrix. */
+/** Bottom-bar tab with useful things for the matrix: a timer and a clock. */
 @Composable
 fun ToolsScreen(viewModel: ToolsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     // Starts either way: without the permission only the sound at the end is missing.
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.start() }
     ToolsContent(
         state = state,
+        is24Hour = remember { DateFormat.is24HourFormat(context) },
         onSeconds = viewModel::setSeconds,
         onStart = { permission.launch(Manifest.permission.POST_NOTIFICATIONS) },
         onCancel = viewModel::cancel,
+        onOpenGlyphSettings = { openGlyphSettings(context) },
     )
 }
 
 @Composable
 private fun ToolsContent(
     state: ToolsUiState,
+    is24Hour: Boolean,
     onSeconds: (Int) -> Unit,
     onStart: () -> Unit,
     onCancel: () -> Unit,
+    onOpenGlyphSettings: () -> Unit,
 ) {
     Column(
         Modifier
@@ -69,6 +80,13 @@ private fun ToolsContent(
     ) {
         TabHeader(stringResource(R.string.nav_tools), subtitle = stringResource(R.string.tools_subtitle))
         TimerCard(state, onSeconds, onStart, onCancel)
+        SectionCard(stringResource(R.string.clock_title)) {
+            val sample = remember(is24Hour) { Frame(ClockGlyph.pixels(10, 42, is24Hour), 1_000) }
+            MatrixPreview(sample, Modifier.size(120.dp).align(Alignment.CenterHorizontally))
+            Text(stringResource(R.string.clock_text), style = MaterialTheme.typography.bodyMedium)
+            Hint(stringResource(R.string.clock_hint))
+            OutlinedButton(onClick = onOpenGlyphSettings) { Text(stringResource(R.string.clock_open_settings)) }
+        }
     }
 }
 
@@ -139,6 +157,6 @@ private fun TimerCard(state: ToolsUiState, onSeconds: (Int) -> Unit, onStart: ()
 @Composable
 private fun ToolsPreview() {
     MyGlyphsTheme {
-        ToolsContent(ToolsUiState(), onSeconds = {}, onStart = {}, onCancel = {})
+        ToolsContent(ToolsUiState(), is24Hour = true, onSeconds = {}, onStart = {}, onCancel = {}, onOpenGlyphSettings = {})
     }
 }

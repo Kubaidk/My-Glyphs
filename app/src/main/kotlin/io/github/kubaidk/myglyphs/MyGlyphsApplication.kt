@@ -16,6 +16,8 @@ class MyGlyphsApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // The clock toy has its own process, which needs none of this.
+        if (getProcessName() != packageName) return
         settingsApplier.start()
         quickAccess.start()
         chargingMonitor.start()
