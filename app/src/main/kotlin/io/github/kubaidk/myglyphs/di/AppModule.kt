@@ -16,6 +16,12 @@ import io.github.kubaidk.myglyphs.settings.BatteryOptimization
 import io.github.kubaidk.myglyphs.settings.SystemBatteryOptimization
 import io.github.kubaidk.myglyphs.tools.ServiceTimerLauncher
 import io.github.kubaidk.myglyphs.tools.TimerLauncher
+import io.github.kubaidk.myglyphs.volume.ChosenVolumePictures
+import io.github.kubaidk.myglyphs.volume.MediaVolume
+import io.github.kubaidk.myglyphs.volume.NothingVolumeIndicator
+import io.github.kubaidk.myglyphs.volume.SystemMediaVolume
+import io.github.kubaidk.myglyphs.volume.SystemVolumeIndicator
+import io.github.kubaidk.myglyphs.volume.VolumePictures
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -32,6 +38,15 @@ abstract class AppModule {
 
     @Binds
     abstract fun bindAppCatalog(impl: PackageManagerAppCatalog): AppCatalog
+
+    @Binds
+    abstract fun bindVolumePictures(impl: ChosenVolumePictures): VolumePictures
+
+    @Binds
+    abstract fun bindSystemVolumeIndicator(impl: NothingVolumeIndicator): SystemVolumeIndicator
+
+    @Binds
+    abstract fun bindMediaVolume(impl: SystemMediaVolume): MediaVolume
 
     @Binds
     abstract fun bindTimerLauncher(impl: ServiceTimerLauncher): TimerLauncher

@@ -2,6 +2,7 @@ package io.github.kubaidk.myglyphs.testing
 
 import io.github.kubaidk.myglyphs.core.data.AppSettings
 import io.github.kubaidk.myglyphs.core.data.SettingsRepository
+import io.github.kubaidk.myglyphs.core.data.VolumeStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -18,4 +19,9 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
     override suspend fun setRulesEnabled(enabled: Boolean) = settings.update { it.copy(rulesEnabled = enabled) }
 
     override suspend fun setChargingAnimation(enabled: Boolean) = settings.update { it.copy(chargingAnimation = enabled) }
+
+    override suspend fun setVolumeIndicator(enabled: Boolean) = settings.update { it.copy(volumeIndicator = enabled) }
+
+    override suspend fun setVolumeLook(style: VolumeStyle, animationId: String?) =
+        settings.update { it.copy(volumeStyle = style, volumeAnimationId = animationId) }
 }

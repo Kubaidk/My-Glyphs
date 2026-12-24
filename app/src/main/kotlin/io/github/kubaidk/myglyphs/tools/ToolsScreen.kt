@@ -42,11 +42,12 @@ import io.github.kubaidk.myglyphs.ui.SectionCard
 import io.github.kubaidk.myglyphs.ui.TabHeader
 import io.github.kubaidk.myglyphs.ui.openGlyphSettings
 import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
+import io.github.kubaidk.myglyphs.volume.VolumeCard
 import kotlin.math.roundToInt
 
-/** Bottom-bar tab with useful things for the matrix: a timer and a clock. */
+/** Bottom-bar tab with useful things for the matrix: a timer, volume and a clock. */
 @Composable
-fun ToolsScreen(viewModel: ToolsViewModel = hiltViewModel()) {
+fun ToolsScreen(onOpenEditor: (animationId: String) -> Unit, viewModel: ToolsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Starts either way: without the permission only the sound at the end is missing.
@@ -58,6 +59,9 @@ fun ToolsScreen(viewModel: ToolsViewModel = hiltViewModel()) {
         onStart = { permission.launch(Manifest.permission.POST_NOTIFICATIONS) },
         onCancel = viewModel::cancel,
         onOpenGlyphSettings = { openGlyphSettings(context) },
+        moreCards = {
+            VolumeCard(onOpenEditor)
+        },
     )
 }
 
@@ -69,6 +73,7 @@ private fun ToolsContent(
     onStart: () -> Unit,
     onCancel: () -> Unit,
     onOpenGlyphSettings: () -> Unit,
+    moreCards: @Composable () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -80,6 +85,7 @@ private fun ToolsContent(
     ) {
         TabHeader(stringResource(R.string.nav_tools), subtitle = stringResource(R.string.tools_subtitle))
         TimerCard(state, onSeconds, onStart, onCancel)
+        moreCards()
         SectionCard(stringResource(R.string.clock_title)) {
             val sample = remember(is24Hour) { Frame(ClockGlyph.pixels(10, 42, is24Hour), 1_000) }
             MatrixPreview(sample, Modifier.size(120.dp).align(Alignment.CenterHorizontally))

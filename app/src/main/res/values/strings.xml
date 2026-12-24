@@ -27,7 +27,7 @@
     <string name="create_gif_text">Keeps the timing of its frames; small pixel art works best</string>
 
     <!-- Tools -->
-    <string name="tools_subtitle">Timer and clock on the matrix.</string>
+    <string name="tools_subtitle">Timer, volume and clock on the matrix.</string>
     <string name="timer_title">Timer</string>
     <string name="timer_minutes">Minutes</string>
     <string name="timer_seconds">Seconds</string>
@@ -39,6 +39,17 @@
     <string name="timer_hint">Lay the phone face down and watch the ring empty. At the end the matrix flashes and a notification sounds. Other notifications may cover the timer for a while; it keeps counting.</string>
     <string name="timer_channel_running">Running timer</string>
     <string name="timer_channel_finished">Timer finished</string>
+    <string name="volume_title">Volume</string>
+    <string name="volume_enabled">Show volume changes</string>
+    <string name="volume_system_on">The phone\'s own volume indicator is on too. Turn it off once in the Glyph settings, so that only this one shows.</string>
+    <string name="volume_style_number">Number</string>
+    <string name="volume_style_ring">Ring</string>
+    <string name="volume_style_fill">Fill</string>
+    <string name="volume_style_stairs">Stairs</string>
+    <string name="volume_own">Your own</string>
+    <string name="volume_own_name">My volume</string>
+    <string name="volume_make_own">Make your own</string>
+    <string name="volume_own_hint">Any animation from your library works: the first frame is silence, the last one full volume. A single picture fills up from the bottom. Make your own copies the chosen look into the editor.</string>
     <string name="clock_title">Clock</string>
     <string name="clock_text">Shows the time on the matrix while the screen is off. The phone runs it as an always-on Glyph Toy, so you choose it in the system settings.</string>
     <string name="clock_hint">Choose it under Flip to Glyph → Always-on Glyph Toy → My Glyphs clock. Glyph Toys have priority over apps, so the clock may cover your notification animations.</string>

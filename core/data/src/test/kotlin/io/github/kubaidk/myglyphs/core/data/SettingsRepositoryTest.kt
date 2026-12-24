@@ -32,12 +32,16 @@ class SettingsRepositoryTest {
         repo.setDefaultVideoFps(15)
         repo.setRulesEnabled(false)
         repo.setChargingAnimation(true)
+        repo.setVolumeIndicator(true)
+        repo.setVolumeLook(VolumeStyle.CUSTOM, "id")
 
         val settings = repo.observe().first()
         assertEquals(AppSettings.MIN_BRIGHTNESS, settings.brightnessPercent)
         assertEquals(15, settings.defaultVideoFps)
         assertFalse(settings.rulesEnabled)
         assertTrue(settings.chargingAnimation)
+        assertTrue(settings.volumeIndicator)
+        assertEquals(VolumeStyle.CUSTOM to "id", settings.volumeStyle to settings.volumeAnimationId)
     }
 
     @Test

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -19,6 +20,11 @@ data class AppSettings(
     val rulesEnabled: Boolean = true,
     /** Battery level on the matrix when a charger is connected. */
     val chargingAnimation: Boolean = false,
+    /** Our own volume indicator on the matrix. */
+    val volumeIndicator: Boolean = false,
+    val volumeStyle: VolumeStyle = VolumeStyle.NUMBER,
+    /** Library animation used by [VolumeStyle.CUSTOM]. */
+    val volumeAnimationId: String? = null,
 ) {
     companion object {
         const val MIN_BRIGHTNESS = 10
@@ -37,6 +43,11 @@ interface SettingsRepository {
     suspend fun setRulesEnabled(enabled: Boolean)
 
     suspend fun setChargingAnimation(enabled: Boolean)
+
+    suspend fun setVolumeIndicator(enabled: Boolean)
+
+    /** @param animationId only for [VolumeStyle.CUSTOM] */
+    suspend fun setVolumeLook(style: VolumeStyle, animationId: String?)
 }
 
 internal class DataStoreSettingsRepository(
@@ -51,6 +62,9 @@ internal class DataStoreSettingsRepository(
             defaultVideoFps = prefs[VIDEO_FPS] ?: defaults.defaultVideoFps,
             rulesEnabled = prefs[RULES_ENABLED] ?: defaults.rulesEnabled,
             chargingAnimation = prefs[CHARGING_ANIMATION] ?: defaults.chargingAnimation,
+            volumeIndicator = prefs[VOLUME_INDICATOR] ?: defaults.volumeIndicator,
+            volumeStyle = VolumeStyle.entries.find { it.name == prefs[VOLUME_STYLE] } ?: defaults.volumeStyle,
+            volumeAnimationId = prefs[VOLUME_ANIMATION],
         )
     }.distinctUntilChanged()
 
@@ -71,10 +85,24 @@ internal class DataStoreSettingsRepository(
         store.edit { it[CHARGING_ANIMATION] = enabled }
     }
 
+    override suspend fun setVolumeIndicator(enabled: Boolean) {
+        store.edit { it[VOLUME_INDICATOR] = enabled }
+    }
+
+    override suspend fun setVolumeLook(style: VolumeStyle, animationId: String?) {
+        store.edit {
+            it[VOLUME_STYLE] = style.name
+            if (animationId == null) it.remove(VOLUME_ANIMATION) else it[VOLUME_ANIMATION] = animationId
+        }
+    }
+
     private companion object {
         val BRIGHTNESS = intPreferencesKey("brightness_percent")
         val VIDEO_FPS = intPreferencesKey("default_video_fps")
         val RULES_ENABLED = booleanPreferencesKey("rules_enabled")
         val CHARGING_ANIMATION = booleanPreferencesKey("charging_animation")
+        val VOLUME_INDICATOR = booleanPreferencesKey("volume_indicator")
+        val VOLUME_STYLE = stringPreferencesKey("volume_style")
+        val VOLUME_ANIMATION = stringPreferencesKey("volume_animation")
     }
 }

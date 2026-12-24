@@ -122,7 +122,9 @@ fun MyGlyphsNavHost(shared: SharedContent? = null) {
             composable(Routes.RULES, deepLinks = listOf(navDeepLink { uriPattern = DeepLinks.RULES })) {
                 RulesScreen(onOpenRule = { id -> navController.navigate(Routes.ruleEdit(id)) })
             }
-            composable(Routes.TOOLS) { ToolsScreen() }
+            composable(Routes.TOOLS) {
+                ToolsScreen(onOpenEditor = { id -> navController.navigate(Routes.editor(id)) })
+            }
             composable(Routes.SETTINGS) {
                 SettingsScreen(onOpenSdkTest = { navController.navigate(Routes.SDK_TEST) })
             }

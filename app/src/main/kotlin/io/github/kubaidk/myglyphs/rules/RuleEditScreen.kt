@@ -1,7 +1,5 @@
 package io.github.kubaidk.myglyphs.rules
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,12 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -45,14 +41,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -61,9 +54,9 @@ import io.github.kubaidk.myglyphs.R
 import io.github.kubaidk.myglyphs.core.data.SampleAnimations
 import io.github.kubaidk.myglyphs.core.model.NotificationKind
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
-import io.github.kubaidk.myglyphs.ui.AnimatedMatrixPreview
 import io.github.kubaidk.myglyphs.ui.DetailTopBar
 import io.github.kubaidk.myglyphs.ui.Hint
+import io.github.kubaidk.myglyphs.ui.PreviewChoice
 import io.github.kubaidk.myglyphs.ui.SectionCard
 import io.github.kubaidk.myglyphs.ui.SwitchRow
 import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
@@ -337,30 +330,12 @@ private fun AnimationPicker(state: RuleEditUiState, onSelect: (String) -> Unit) 
     }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(state.animations, key = { it.id }) { choice ->
-            val selected = choice.id == state.form.animationId
-            Column(
-                Modifier
-                    .width(104.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .border(
-                        2.dp,
-                        if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                        MaterialTheme.shapes.small,
-                    )
-                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(choice.id) })
-                    .padding(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                AnimatedMatrixPreview(choice.animation, Modifier.fillMaxWidth())
-                Text(
-                    choice.name,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            PreviewChoice(
+                animation = choice.animation,
+                name = choice.name,
+                selected = choice.id == state.form.animationId,
+                onClick = { onSelect(choice.id) },
+            )
         }
     }
 }

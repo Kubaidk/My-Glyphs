@@ -93,6 +93,9 @@ foreground service:
       global setting `led_effect_enable` was 0 then and 1 once the matrix worked again; the app
       reads it to warn the user. Which switch clears it (main switch, bedtime schedule, battery
       saver) was not tested separately.
+- [x] The phone's own volume indicator uses the global setting
+      `led_effect_volume_indicator_enable` (1 = on). It holds the matrix for 3 s after each change,
+      but frames sent with `setAppMatrixFrame` cover it.
 - [ ] Glyph Button press while playing: toy carousel takes over? Does our animation come back
       afterwards?
 - [ ] Incoming notification while playing (Nothing's own notification glyphs): who wins?
