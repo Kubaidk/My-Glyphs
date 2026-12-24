@@ -56,4 +56,26 @@ Each phase ends with something I can run on the phone. Don't start the next phas
 ## Phase 7 – Polish & release
 - Settings (global brightness, default FPS, enable/disable rules), battery considerations.
 - README with GIFs from the real phone, setup guide (downloading the SDK), architecture
-  diagram, screenshots. Tag v1.0 and a GitHub release with APK.
+  diagram, screenshots.
+- Release: source code and build instructions only, no APK (the SDK licence forbids
+  redistribution). v1.0 only once the app does what I want from it.
+
+## Ideas for later
+Not scheduled; discuss before starting.
+
+- **Scrolling text** on the matrix, also as a notification animation (e.g. the sender's name).
+- **Several notifications waiting:** take turns instead of the newest replacing the others.
+- **Charging animation** with the battery level.
+- **Timer:** a shrinking ring with an animation at the end.
+- **Clock as a Glyph Toy** for the always-on display. Try first how AOD toys work on the 4a Pro.
+- **Music visualizer.** Needs access to audio or the microphone; may be too fast for the matrix.
+- **WebP import** next to GIF.
+- **Backup** of all animations and rules in one file.
+- **Search GIFs online** (e.g. GIPHY). Postponed: needs internet access, the user's own API key
+  and a check whether the terms allow converting and saving the GIFs.
+- **Tell a shared reel from a normal DM (Instagram).** Android only says that a notification is
+  a message and whether it is from a group, not what the message contains. The notification text
+  is the only clue, so a keyword rule (`reel`) works today, but it also matches a message that
+  just mentions a reel. A separate kind "Reels and shared posts" could match Instagram's whole
+  phrase instead. First needed: the exact text of a real notification, in Czech and English.
+  It cannot work if Instagram hides message content in its notifications.
