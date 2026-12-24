@@ -179,9 +179,8 @@
     <string name="rules_detail_keyword">Contains "%1$s"</string>
     <string name="rules_detail_priority">Priority %1$d</string>
     <string name="rules_detail_quiet">Quiet %1$s–%2$s</string>
-    <string name="rules_detail_until_opened">Until you open the phone</string>
     <plurals name="rules_detail_repeat">
-        <item quantity="one">%1$d×</item>
+        <item quantity="one">Once</item>
         <item quantity="other">%1$d×</item>
     </plurals>
     <string name="kind_any">Anything</string>
@@ -229,8 +228,11 @@
     <string name="rule_edit_keyword_hint">Only if the title or text contains it, ignoring case.</string>
     <string name="rule_edit_then">Then play</string>
     <string name="rule_edit_no_animations">No animations in the library</string>
-    <string name="rule_edit_until_opened">Repeat until I open the phone</string>
-    <string name="rule_edit_until_opened_hint">Stops when the screen turns on, you turn the phone over, or the notification is gone. 30 minutes at most. Plays once if you are already using the phone.</string>
+    <string name="repeat_until_opened">Important: until I look</string>
+    <string name="repeat_once">Just once</string>
+    <string name="repeat_several">Several times</string>
+    <string name="repeat_once_hint">Plays the animation once and turns off.</string>
+    <string name="repeat_until_opened_hint">Stops when the screen turns on, you turn the phone over, or the notification is gone. 30 minutes at most. Plays once if you are already using the phone.</string>
     <plurals name="rule_edit_repeat">
         <item quantity="one">Play once</item>
         <item quantity="other">Play %1$d times</item>

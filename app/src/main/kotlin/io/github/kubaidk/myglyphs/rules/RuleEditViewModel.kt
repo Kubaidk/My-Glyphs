@@ -26,6 +26,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** How long a rule plays, as offered in the editor; stored as the rule's repeat count. */
+enum class RepeatMode(val defaultCount: Int) {
+    UNTIL_OPENED(NotificationRule.REPEAT_UNTIL_OPENED),
+    ONCE(1),
+    SEVERAL_TIMES(3),
+}
+
 /** The editable fields of a rule; text fields as typed, converted on save. */
 data class RuleForm(
     val packageName: String = "",
@@ -42,6 +49,16 @@ data class RuleForm(
     val kind: NotificationKind = NotificationKind.ANY,
     val sender: String = "",
 ) {
+    val repeatMode: RepeatMode
+        get() = when (repeatCount) {
+            NotificationRule.REPEAT_UNTIL_OPENED -> RepeatMode.UNTIL_OPENED
+            1 -> RepeatMode.ONCE
+            else -> RepeatMode.SEVERAL_TIMES
+        }
+
+    /** Choosing the current mode again keeps the count set by the slider. */
+    fun withRepeatMode(mode: RepeatMode) = if (mode == repeatMode) this else copy(repeatCount = mode.defaultCount)
+
     companion object {
         const val DEFAULT_QUIET_START = 22 * 60
         const val DEFAULT_QUIET_END = 7 * 60

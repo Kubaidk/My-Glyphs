@@ -270,8 +270,15 @@ private fun ruleDetails(rule: NotificationRule): String? {
         rule.channelId?.let { add(stringResource(R.string.rules_detail_channel, it)) }
         rule.keyword?.let { add(stringResource(R.string.rules_detail_keyword, it)) }
         // Calls loop until they end, whatever the repeat count says.
-        if (rule.repeatsUntilOpened && rule.kind != NotificationKind.CALL) add(stringResource(R.string.rules_detail_until_opened))
-        if (rule.repeatCount > 1 && rule.kind != NotificationKind.CALL) add(pluralStringResource(R.plurals.rules_detail_repeat, rule.repeatCount, rule.repeatCount))
+        if (rule.kind != NotificationKind.CALL) {
+            add(
+                if (rule.repeatsUntilOpened) {
+                    stringResource(R.string.repeat_until_opened)
+                } else {
+                    pluralStringResource(R.plurals.rules_detail_repeat, rule.repeatCount, rule.repeatCount)
+                },
+            )
+        }
         if (rule.priority != 0) add(stringResource(R.string.rules_detail_priority, rule.priority))
         val start = rule.quietStartMinute
         val end = rule.quietEndMinute

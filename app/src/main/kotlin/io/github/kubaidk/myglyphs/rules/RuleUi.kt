@@ -46,6 +46,13 @@ fun AppIcon(packageName: String, modifier: Modifier = Modifier) {
 }
 
 @StringRes
+fun RepeatMode.labelRes(): Int = when (this) {
+    RepeatMode.UNTIL_OPENED -> R.string.repeat_until_opened
+    RepeatMode.ONCE -> R.string.repeat_once
+    RepeatMode.SEVERAL_TIMES -> R.string.repeat_several
+}
+
+@StringRes
 fun NotificationKind.labelRes(): Int = when (this) {
     NotificationKind.ANY -> R.string.kind_any
     NotificationKind.DIRECT_MESSAGE -> R.string.kind_direct

@@ -161,21 +161,27 @@ private fun RuleEditContent(
                 if (form.kind == NotificationKind.CALL) {
                     Hint(stringResource(R.string.rule_edit_call_hint))
                 } else {
-                    val untilOpened = form.repeatCount == NotificationRule.REPEAT_UNTIL_OPENED
-                    SwitchRow(
-                        stringResource(R.string.rule_edit_until_opened),
-                        untilOpened,
-                        { on -> onUpdate { it.copy(repeatCount = if (on) NotificationRule.REPEAT_UNTIL_OPENED else 1) } },
-                        hint = stringResource(R.string.rule_edit_until_opened_hint),
-                    )
-                    if (!untilOpened) {
-                        Text(pluralStringResource(R.plurals.rule_edit_repeat, form.repeatCount, form.repeatCount))
-                        Slider(
-                            value = form.repeatCount.toFloat(),
-                            onValueChange = { v -> onUpdate { it.copy(repeatCount = Math.round(v)) } },
-                            valueRange = 1f..NotificationRule.MAX_REPEAT.toFloat(),
-                            steps = NotificationRule.MAX_REPEAT - 2,
-                        )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RepeatMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = form.repeatMode == mode,
+                                onClick = { onUpdate { it.withRepeatMode(mode) } },
+                                label = { Text(stringResource(mode.labelRes())) },
+                            )
+                        }
+                    }
+                    when (form.repeatMode) {
+                        RepeatMode.UNTIL_OPENED -> Hint(stringResource(R.string.repeat_until_opened_hint))
+                        RepeatMode.ONCE -> Hint(stringResource(R.string.repeat_once_hint))
+                        RepeatMode.SEVERAL_TIMES -> {
+                            Text(pluralStringResource(R.plurals.rule_edit_repeat, form.repeatCount, form.repeatCount))
+                            Slider(
+                                value = form.repeatCount.toFloat(),
+                                onValueChange = { v -> onUpdate { it.copy(repeatCount = Math.round(v)) } },
+                                valueRange = 2f..NotificationRule.MAX_REPEAT.toFloat(),
+                                steps = NotificationRule.MAX_REPEAT - 3,
+                            )
+                        }
                     }
                 }
             }

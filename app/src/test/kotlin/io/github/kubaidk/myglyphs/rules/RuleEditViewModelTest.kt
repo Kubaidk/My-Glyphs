@@ -163,6 +163,15 @@ class RuleEditViewModelTest {
     }
 
     @Test
+    fun `repeat mode sets the count, choosing the current mode again keeps it`() {
+        val form = RuleForm()
+        assertEquals(RepeatMode.UNTIL_OPENED, form.repeatMode)
+        RepeatMode.entries.forEach { assertEquals(it, form.withRepeatMode(it).repeatMode) }
+        assertEquals(1, form.withRepeatMode(RepeatMode.ONCE).repeatCount)
+        assertEquals(7, form.copy(repeatCount = 7).withRepeatMode(RepeatMode.SEVERAL_TIMES).repeatCount)
+    }
+
+    @Test
     fun `delete removes the rule and closes`() = runTest {
         val anim = animation()
         rules.save(NotificationRule("r1", "mail", anim.id))
