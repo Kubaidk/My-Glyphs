@@ -65,10 +65,10 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
 | Ready-made glyphs                      | unit tests only   | not yet      |
 | Scrolling text                         | unit tests only   | not yet      |
 | Battery level when charging            | unit tests only   | not yet      |
-| Timer                                  | unit tests only   | not yet      |
-| Music visualizer                       | unit tests only   | not yet      |
-| Volume indicator                       | unit tests only   | not yet      |
-| Clock (Glyph Toy)                      | not available     | not yet      |
+| Timer                                  | unit tests only   | ✓            |
+| Music visualizer                       | unit tests only   | ✓            |
+| Volume indicator                       | unit tests only   | ✓            |
+| Clock (Glyph Toy)                      | not available     | ✓            |
 | Pixel editor                           | ✓                 | ✓            |
 | Video → animation                      | ✓                 | ✓            |
 | GIF → animation                        | unit tests only   | ✓            |
