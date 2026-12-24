@@ -33,6 +33,8 @@ data class RulesUiState(
     val isLoading: Boolean = true,
     /** Null until checked; the screen re-checks on every resume (the user returns from Settings). */
     val accessGranted: Boolean? = null,
+    /** Turned off in the phone's settings; re-checked together with the access. */
+    val glyphsOff: Boolean = false,
 )
 
 @HiltViewModel
@@ -40,18 +42,21 @@ class RulesViewModel @Inject constructor(
     private val rules: RuleRepository,
     animations: AnimationRepository,
     private val access: NotificationAccess,
+    private val glyphSwitch: GlyphSwitch,
     private val apps: AppCatalog,
     reactionLog: ReactionLog,
 ) : ViewModel() {
 
     private val accessGranted = MutableStateFlow<Boolean?>(null)
+    private val glyphsOff = MutableStateFlow(false)
 
     val uiState: StateFlow<RulesUiState> = combine(
         rules.observeAll(),
         animations.observeAll(),
         accessGranted,
         reactionLog.reactions,
-    ) { ruleList, animationList, granted, reactions ->
+        glyphsOff,
+    ) { ruleList, animationList, granted, reactions, glyphsOff ->
         val byId = animationList.associateBy { it.id }
         RulesUiState(
             // Rules of one app next to each other, in priority order within the app.
@@ -62,11 +67,13 @@ class RulesViewModel @Inject constructor(
             reactions = reactions.map { ReactionItem(it, apps.label(it.packageName)) },
             isLoading = false,
             accessGranted = granted,
+            glyphsOff = glyphsOff,
         )
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RulesUiState())
 
-    fun refreshAccess() {
+    fun refreshSystemState() {
+        glyphsOff.value = glyphSwitch.isOn() == false
         accessGranted.value = access.isGranted()
     }
 

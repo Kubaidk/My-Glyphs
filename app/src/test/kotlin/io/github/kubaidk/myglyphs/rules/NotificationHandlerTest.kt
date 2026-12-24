@@ -42,12 +42,13 @@ class NotificationHandlerTest {
     private val look = CompletableDeferred<Unit>()
     private val screenOn = CompletableDeferred<Unit>()
     private var inUse = false
+    private var glyphsOn: Boolean? = null
     private val phoneUse = object : PhoneUse {
         override val isInUse get() = inUse
         override suspend fun awaitScreenOn() = screenOn.await()
     }
     private val handler = NotificationHandler(
-        rules, animations, renderer, settings, { look.await() }, phoneUse, clock, ownPackage = "me", cooldownMs = 5_000,
+        rules, animations, renderer, settings, { look.await() }, phoneUse, { glyphsOn }, clock, ownPackage = "me", cooldownMs = 5_000,
     )
 
     private val call = NotificationInfo(
@@ -163,6 +164,19 @@ class NotificationHandlerTest {
         settings.setRulesEnabled(false)
         assertEquals(HandleResult.Ignored(IgnoreReason.RULES_DISABLED), handler.onPosted(info()))
         assertEquals(0, renderer.renderedFrameCount)
+    }
+
+    @Test
+    fun `nothing plays while Glyphs are off in the phone settings`() = runTest {
+        ruleFor("chat")
+        ruleFor("phone")
+        glyphsOn = false
+        assertEquals(HandleResult.Ignored(IgnoreReason.GLYPHS_OFF), handler.onPosted(info()))
+        assertEquals(HandleResult.Ignored(IgnoreReason.GLYPHS_OFF), handler.onPosted(call))
+        assertEquals(0, renderer.renderedFrameCount)
+
+        glyphsOn = true
+        assertTrue("no cooldown was started", handler.onPosted(info()) is HandleResult.Played)
     }
 
     @Test

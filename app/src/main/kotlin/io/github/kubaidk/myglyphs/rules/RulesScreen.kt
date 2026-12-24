@@ -66,7 +66,7 @@ fun RulesScreen(
 
     // The user grants access in Settings and comes back: check again on every resume.
     LifecycleResumeEffect(viewModel) {
-        viewModel.refreshAccess()
+        viewModel.refreshSystemState()
         onPauseOrDispose { }
     }
 
@@ -76,6 +76,7 @@ fun RulesScreen(
         onSetEnabled = viewModel::setEnabled,
         onGrantAccess = { openNotificationAccessSettings(context) },
         onOpenAppInfo = { openAppInfo(context) },
+        onOpenSettings = { openSettings(context) },
     )
 }
 
@@ -86,6 +87,7 @@ private fun RulesContent(
     onSetEnabled: (id: String, enabled: Boolean) -> Unit,
     onGrantAccess: () -> Unit,
     onOpenAppInfo: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
@@ -115,6 +117,9 @@ private fun RulesContent(
         }
         if (state.accessGranted == false) {
             item { AccessCard(onGrantAccess, onOpenAppInfo) }
+        }
+        if (state.glyphsOff) {
+            item { GlyphsOffCard(onOpenSettings) }
         }
         if (state.rules.isEmpty()) {
             item {
@@ -183,6 +188,7 @@ private fun ReactionOutcome.textRes(): Int = when (this) {
     ReactionOutcome.COOLING_DOWN -> R.string.reaction_cooling_down
     ReactionOutcome.ANIMATION_MISSING -> R.string.reaction_animation_missing
     ReactionOutcome.RULES_DISABLED -> R.string.reaction_rules_disabled
+    ReactionOutcome.GLYPHS_OFF -> R.string.reaction_glyphs_off
     ReactionOutcome.CALL_IN_PROGRESS -> R.string.reaction_call_in_progress
 }
 
@@ -198,6 +204,21 @@ private fun AccessCard(onGrantAccess: () -> Unit, onOpenAppInfo: () -> Unit) {
             Button(onClick = onGrantAccess) { Text(stringResource(R.string.rules_access_grant)) }
             Hint(stringResource(R.string.rules_access_restricted))
             TextButton(onClick = onOpenAppInfo) { Text(stringResource(R.string.rules_access_app_info)) }
+        }
+    }
+}
+
+@Composable
+private fun GlyphsOffCard(onOpenSettings: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.rules_glyphs_off_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.rules_glyphs_off_text), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = onOpenSettings) { Text(stringResource(R.string.rules_access_grant)) }
         }
     }
 }
@@ -284,6 +305,14 @@ private fun openAppInfo(context: Context) {
     }
 }
 
+/** Nothing documents no intent for its Glyph screen, so this opens the main settings. */
+private fun openSettings(context: Context) {
+    try {
+        context.startActivity(Intent(Settings.ACTION_SETTINGS))
+    } catch (_: ActivityNotFoundException) {
+    }
+}
+
 @Preview(showBackground = true, backgroundColor = 0xFF000000)
 @Composable
 private fun RulesPreview() {
@@ -299,8 +328,9 @@ private fun RulesPreview() {
                 ),
                 isLoading = false,
                 accessGranted = false,
+                glyphsOff = true,
             ),
-            onOpenRule = {}, onSetEnabled = { _, _ -> }, onGrantAccess = {}, onOpenAppInfo = {},
+            onOpenRule = {}, onSetEnabled = { _, _ -> }, onGrantAccess = {}, onOpenAppInfo = {}, onOpenSettings = {},
         )
     }
 }

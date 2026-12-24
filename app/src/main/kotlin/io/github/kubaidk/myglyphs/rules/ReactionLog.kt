@@ -24,6 +24,7 @@ enum class ReactionOutcome {
     COOLING_DOWN,
     ANIMATION_MISSING,
     RULES_DISABLED,
+    GLYPHS_OFF,
     CALL_IN_PROGRESS,
 }
 
@@ -80,6 +81,7 @@ class ReactionLog @Inject constructor() {
         is HandleResult.AnimationMissing -> ReactionOutcome.ANIMATION_MISSING
         is HandleResult.Ignored -> when (reason) {
             IgnoreReason.RULES_DISABLED -> ReactionOutcome.RULES_DISABLED
+            IgnoreReason.GLYPHS_OFF -> ReactionOutcome.GLYPHS_OFF
             IgnoreReason.CALL_IN_PROGRESS -> ReactionOutcome.CALL_IN_PROGRESS
             IgnoreReason.CALL_NOT_RINGING -> ReactionOutcome.CALL_NOT_RINGING
             else -> null

@@ -88,6 +88,11 @@ foreground service:
       `setGlyphMatrixTimeout(false)` change that? TBD
 
 ### 7. Interaction with the system
+- [x] Glyphs turned off in the phone's settings (2026-12-24): `register()` and
+      `setAppMatrixFrame()` succeed without an error, but nothing lights up. The undocumented
+      global setting `led_effect_enable` was 0 then and 1 once the matrix worked again; the app
+      reads it to warn the user. Which switch clears it (main switch, bedtime schedule, battery
+      saver) was not tested separately.
 - [ ] Glyph Button press while playing: toy carousel takes over? Does our animation come back
       afterwards?
 - [ ] Incoming notification while playing (Nothing's own notification glyphs): who wins?

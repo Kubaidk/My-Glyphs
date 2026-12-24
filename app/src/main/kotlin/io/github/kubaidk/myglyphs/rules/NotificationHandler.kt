@@ -37,6 +37,9 @@ enum class IgnoreReason {
     FOREGROUND_SERVICE,
     RULES_DISABLED,
 
+    /** Turned off in the phone's settings, nothing would light up. */
+    GLYPHS_OFF,
+
     /** Another notification came while a call was ringing. */
     CALL_IN_PROGRESS,
 
@@ -69,6 +72,7 @@ class NotificationHandler(
     private val settings: SettingsRepository,
     private val lookDetector: LookDetector,
     private val phoneUse: PhoneUse,
+    private val glyphSwitch: GlyphSwitch,
     private val clock: Clock,
     private val ownPackage: String,
     private val cooldownMs: Long = DEFAULT_COOLDOWN_MS,
@@ -102,6 +106,7 @@ class NotificationHandler(
         }
         if (!settings.observe().first().rulesEnabled) return HandleResult.Ignored(IgnoreReason.RULES_DISABLED)
         val rule = matchingRule(info) ?: return HandleResult.NoRule
+        if (glyphSwitch.isOn() == false) return HandleResult.Ignored(IgnoreReason.GLYPHS_OFF)
 
         val nowMs = clock.instant().toEpochMilli()
         synchronized(lock) {
@@ -162,6 +167,7 @@ class NotificationHandler(
         try {
             if (!settings.observe().first().rulesEnabled) return HandleResult.Ignored(IgnoreReason.RULES_DISABLED)
             val rule = matchingRule(info) ?: return HandleResult.NoRule
+            if (glyphSwitch.isOn() == false) return HandleResult.Ignored(IgnoreReason.GLYPHS_OFF)
             val saved = animations.get(rule.animationId) ?: return HandleResult.AnimationMissing(rule.id)
             val end = playUntilEnd(saved.animation.copy(loop = true), call.end, MAX_RING_MS, { lookDetector.awaitLook() })
             // After a removal the same key may belong to the next call.

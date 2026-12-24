@@ -28,8 +28,9 @@ class RulesViewModelTest {
     private val rules = FakeRuleRepository()
     private val animations = FakeAnimationRepository()
     private var granted = false
+    private var glyphsOn: Boolean? = null
     private val log = ReactionLog()
-    private val vm by lazy { RulesViewModel(rules, animations, { granted }, FakeAppCatalog(), log) }
+    private val vm by lazy { RulesViewModel(rules, animations, { granted }, { glyphsOn }, FakeAppCatalog(), log) }
 
     @Before
     fun setUp() {
@@ -62,6 +63,21 @@ class RulesViewModelTest {
     }
 
     @Test
+    fun `warns only when the phone says Glyphs are off`() = runTest {
+        vm.uiState.test {
+            vm.refreshSystemState() // unknown
+            assertFalse(awaitState { it.accessGranted != null }.glyphsOff)
+            glyphsOn = false
+            vm.refreshSystemState()
+            awaitState { it.glyphsOff }
+            glyphsOn = true
+            vm.refreshSystemState()
+            awaitState { !it.glyphsOff }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `reactions are shown with the app label as they come`() = runTest {
         vm.uiState.test {
             awaitState { !it.isLoading }
@@ -76,10 +92,10 @@ class RulesViewModelTest {
     @Test
     fun `access is re-checked on refresh`() = runTest {
         vm.uiState.test {
-            vm.refreshAccess()
+            vm.refreshSystemState()
             awaitState { it.accessGranted == false }
             granted = true
-            vm.refreshAccess()
+            vm.refreshSystemState()
             awaitState { it.accessGranted == true }
             cancelAndIgnoreRemainingEvents()
         }

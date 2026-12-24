@@ -171,6 +171,8 @@
     <string name="rules_access_grant">Open settings</string>
     <string name="rules_access_restricted">Is the switch greyed out? Apps installed outside a store need an extra step: App info → ⋮ menu → Allow restricted settings, then try again.</string>
     <string name="rules_access_app_info">Open app info</string>
+    <string name="rules_glyphs_off_title">Glyphs are turned off</string>
+    <string name="rules_glyphs_off_text">Your phone keeps the Glyph Matrix dark, so no animation can light up. Turn Glyphs on in the phone\'s Glyph settings and check the bedtime schedule there.</string>
     <string name="rules_plays">Plays "%1$s"</string>
     <string name="rules_animation_missing">Animation missing</string>
     <string name="rules_detail_channel">Channel: %1$s</string>
@@ -204,6 +206,7 @@
     <string name="reaction_cooling_down">Skipped, the rule played a moment ago</string>
     <string name="reaction_animation_missing">The animation was deleted</string>
     <string name="reaction_rules_disabled">Rules are turned off in Settings</string>
+    <string name="reaction_glyphs_off">Not played, Glyphs are turned off in the phone\'s settings</string>
     <string name="reaction_call_in_progress">Skipped because of a ringing call</string>
     <string name="rules_kind_from">%1$s · from %2$s</string>
     <string name="rule_edit_kind">What kind</string>

@@ -7,8 +7,10 @@ import dagger.hilt.components.SingletonComponent
 import io.github.kubaidk.myglyphs.library.ContentResolverDocumentIo
 import io.github.kubaidk.myglyphs.library.DocumentIo
 import io.github.kubaidk.myglyphs.rules.AppCatalog
+import io.github.kubaidk.myglyphs.rules.GlyphSwitch
 import io.github.kubaidk.myglyphs.rules.NotificationAccess
 import io.github.kubaidk.myglyphs.rules.PackageManagerAppCatalog
+import io.github.kubaidk.myglyphs.rules.SystemGlyphSwitch
 import io.github.kubaidk.myglyphs.rules.SystemNotificationAccess
 import io.github.kubaidk.myglyphs.settings.BatteryOptimization
 import io.github.kubaidk.myglyphs.settings.SystemBatteryOptimization
@@ -22,6 +24,9 @@ abstract class AppModule {
 
     @Binds
     abstract fun bindNotificationAccess(impl: SystemNotificationAccess): NotificationAccess
+
+    @Binds
+    abstract fun bindGlyphSwitch(impl: SystemGlyphSwitch): GlyphSwitch
 
     @Binds
     abstract fun bindAppCatalog(impl: PackageManagerAppCatalog): AppCatalog
