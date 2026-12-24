@@ -213,6 +213,99 @@ class NotificationHandlerTest {
         assertEquals(HandleResult.Looped(rule.id, RingEnd.TIMEOUT), result.await())
     }
 
+    /** A looping rule whose animation shows [brightness], so tests see who is on the matrix. */
+    private suspend fun shining(pkg: String, brightness: Int, repeat: Int = NotificationRule.REPEAT_UNTIL_OPENED): NotificationRule {
+        val saved = animations.add(pkg, Animation(listOf(Frame(IntArray(169) { brightness }, 100)), loop = true))
+        return rules.save(NotificationRule(id = "r-$pkg", packageName = pkg, animationId = saved.id, repeatCount = repeat))
+    }
+
+    private val shown get() = (renderer.state.value as? PlaybackState.Playing)?.frame?.get(0, 0)
+
+    @Test
+    fun `waiting notifications take turns until the phone is opened`() = runTest {
+        shining("chat", 10)
+        shining("mail", 20)
+        val chat = ring(info())
+        assertEquals(10, shown)
+        val mail = ring(info("mail").copy(key = "mail"))
+        assertEquals("the new one is shown at once", 20, shown)
+
+        val seen = List(8) { advanceTimeBy(1_500); runCurrent(); shown }
+        assertEquals(setOf(10, 20), seen.toSet())
+        assertTrue("$seen", seen.zipWithNext().count { (a, b) -> a != b } >= 3)
+
+        screenOn.complete(Unit)
+        assertEquals(HandleResult.Looped("r-chat", RingEnd.LOOKED_AT), chat.await())
+        assertEquals(HandleResult.Looped("r-mail", RingEnd.LOOKED_AT), mail.await())
+        assertTrue(renderer.state.value is PlaybackState.Idle)
+    }
+
+    @Test
+    fun `a dismissed notification leaves the rotation, the other goes on`() = runTest {
+        shining("chat", 10)
+        shining("mail", 20)
+        val chat = ring(info())
+        val mail = ring(info("mail").copy(key = "mail"))
+        handler.onRemoved("mail")
+        mail.await()
+        repeat(5) {
+            advanceTimeBy(2_000)
+            runCurrent()
+            assertEquals(10, shown)
+        }
+        handler.onRemoved("key")
+        chat.await()
+    }
+
+    @Test
+    fun `a rule that plays once does not end a waiting loop`() = runTest {
+        shining("chat", 10)
+        shining("mail", 20, repeat = 1)
+        val chat = ring(info())
+        val mail = ring(info("mail").copy(key = "mail"))
+        assertTrue(mail.await() is HandleResult.Played)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(10, shown)
+        handler.onRemoved("key")
+        chat.await()
+    }
+
+    @Test
+    fun `stopping from the app ends all waiting loops`() = runTest {
+        shining("chat", 10)
+        shining("mail", 20)
+        val chat = ring(info())
+        val mail = ring(info("mail").copy(key = "mail"))
+        renderer.stop()
+        assertEquals(HandleResult.Looped("r-chat", RingEnd.REPLACED), chat.await())
+        assertEquals(HandleResult.Looped("r-mail", RingEnd.REPLACED), mail.await())
+        assertTrue(renderer.state.value is PlaybackState.Idle)
+    }
+
+    @Test
+    fun `a call goes first, waiting loops continue after it`() = runTest {
+        shining("chat", 10)
+        shining("mail", 20)
+        shining("phone", 30)
+        val chat = ring(info())
+        val mail = ring(info("mail").copy(key = "mail"))
+        val ringing = ring()
+        repeat(10) {
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(30, shown)
+        }
+        handler.onRemoved(call.key)
+        ringing.await()
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertTrue(shown == 10 || shown == 20)
+        screenOn.complete(Unit)
+        chat.await()
+        mail.await()
+    }
+
     @Test
     fun `own, ongoing, summary and foreground service notifications are ignored`() = runTest {
         ruleFor("me")

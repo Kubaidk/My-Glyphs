@@ -84,9 +84,15 @@ class NotificationHandler(
     private val lock = Any()
     private val lastPlayedAt = HashMap<String, Long>()
     private var ringing: Ringing? = null
+    private val turns = PlaybackTurns(renderer)
 
-    /** A notification whose animation is playing. */
-    private class Active(val key: String, val ruleId: String, val end: CompletableDeferred<RingEnd> = CompletableDeferred())
+    /** A notification whose animation is playing or waiting for its turn. */
+    private class Active(
+        val key: String,
+        val ruleId: String,
+        val loops: Boolean,
+        val end: CompletableDeferred<RingEnd> = CompletableDeferred(),
+    )
 
     private val active = mutableListOf<Active>()
 
@@ -123,25 +129,30 @@ class NotificationHandler(
         val loops = rule.repeatsUntilOpened && !inUse
         val reminds = rule.remindsUntilOpened && !inUse
         val playback = repeated(saved.animation, rule.repeatCount)
-        val current = Active(info.key, rule.id)
+        val current = Active(info.key, rule.id, loops)
         synchronized(lock) {
-            // One series of reminders per rule, however many messages are waiting.
-            if (reminds) active.filter { it.ruleId == rule.id }.forEach { it.end.complete(RingEnd.REPLACED) }
+            // One loop or series of reminders per rule, however many messages are waiting.
+            if (reminds || loops) active.filter { it.ruleId == rule.id }.forEach { it.end.complete(RingEnd.REPLACED) }
             active += current
         }
         try {
             if (reminds) return HandleResult.Looped(rule.id, remind(rule, playback.animation, current.end))
-            val end = playUntilEnd(
-                if (loops) saved.animation.copy(loop = true) else playback.animation,
-                current.end,
-                MAX_LOOP_MS,
-                { lookDetector.awaitLook() },
-                { phoneUse.awaitScreenOn() },
-            )
+            val end = playUntilEnd(current.end, MAX_LOOP_MS, { lookDetector.awaitLook() }, { phoneUse.awaitScreenOn() }) {
+                if (loops) {
+                    turns.loop(saved.animation, isOver = { current.end.isCompleted }, onStoppedElsewhere = ::endAllLoops)
+                } else {
+                    turns.playOnce(playback.animation)
+                }
+            }
             return if (loops) HandleResult.Looped(rule.id, end) else HandleResult.Played(rule.id, playback.repeats)
         } finally {
             synchronized(lock) { active -= current }
         }
+    }
+
+    /** The user started or stopped something in the app: no waiting loop may take over again. */
+    private fun endAllLoops() {
+        synchronized(lock) { active.filter { it.loops }.forEach { it.end.complete(RingEnd.REPLACED) } }
     }
 
     /**
@@ -178,21 +189,25 @@ class NotificationHandler(
             val rule = matchingRule(info) ?: return HandleResult.NoRule
             if (glyphSwitch.isOn() == false) return HandleResult.Ignored(IgnoreReason.GLYPHS_OFF)
             val saved = animations.get(rule.animationId) ?: return HandleResult.AnimationMissing(rule.id)
-            val end = playUntilEnd(saved.animation.copy(loop = true), call.end, MAX_RING_MS, { lookDetector.awaitLook() })
+            turns.isPaused.value = true
+            val end = playUntilEnd(call.end, MAX_RING_MS, { lookDetector.awaitLook() }) {
+                renderer.play(saved.animation.copy(loop = true))
+            }
             // After a removal the same key may belong to the next call.
             if (end != RingEnd.REMOVED) synchronized(lock) { finishedCalls += info.key }
             return HandleResult.Rang(rule.id, end)
         } finally {
             synchronized(lock) { ringing = null }
+            turns.isPaused.value = false
         }
     }
 
-    /** Plays [animation] until [end] is completed, one of [seen] returns, or a time limit. */
+    /** Runs [play] until it returns, [end] is completed, one of [seen] returns, or a time limit. */
     private suspend fun playUntilEnd(
-        animation: Animation,
         end: CompletableDeferred<RingEnd>,
         maxMs: Long,
         vararg seen: suspend () -> Unit,
+        play: suspend () -> Unit,
     ): RingEnd = coroutineScope {
         val watchers = seen.map { awaitSeen ->
             launch {
@@ -201,7 +216,7 @@ class NotificationHandler(
             }
         }
         val playback = launch {
-            renderer.play(animation)
+            play()
             end.complete(RingEnd.REPLACED) // finished, or stopped or replaced from elsewhere
         }
         val result = withTimeoutOrNull(maxMs) { end.await() } ?: RingEnd.TIMEOUT
@@ -221,7 +236,7 @@ class NotificationHandler(
             end.complete(RingEnd.LOOKED_AT)
         }
         val reminders = launch {
-            renderer.play(animation)
+            turns.playOnce(animation)
             repeat(MAX_REMINDERS) {
                 reminderTimer.await(REMINDER_INTERVAL_MS)
                 // The rule may have been switched off or deleted since.
@@ -230,10 +245,11 @@ class NotificationHandler(
                     end.complete(RingEnd.REPLACED)
                     return@launch
                 }
-                val skip = renderer.state.value is PlaybackState.Playing || // never interrupt anything else
+                // Wait for a turn among notifications, but never interrupt the app, widget or a call.
+                val skip = (renderer.state.value is PlaybackState.Playing && !turns.isTaken) ||
                     RuleMatcher.isQuiet(rule, minuteOfDay()) ||
                     glyphSwitch.isOn() == false
-                if (!skip) renderer.play(animation)
+                if (!skip) turns.playOnce(animation)
             }
             end.complete(RingEnd.TIMEOUT)
         }
