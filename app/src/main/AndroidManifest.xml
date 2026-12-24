@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Reminders of unread notifications: wake up for the moment they play. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <!-- Launcher apps for the rule's app picker (instead of QUERY_ALL_PACKAGES). -->
     <queries>
         <intent>

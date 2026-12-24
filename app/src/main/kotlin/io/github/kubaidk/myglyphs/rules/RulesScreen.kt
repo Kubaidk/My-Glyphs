@@ -272,10 +272,10 @@ private fun ruleDetails(rule: NotificationRule): String? {
         // Calls loop until they end, whatever the repeat count says.
         if (rule.kind != NotificationKind.CALL) {
             add(
-                if (rule.repeatsUntilOpened) {
-                    stringResource(R.string.repeat_until_opened)
-                } else {
-                    pluralStringResource(R.plurals.rules_detail_repeat, rule.repeatCount, rule.repeatCount)
+                when {
+                    rule.repeatsUntilOpened -> stringResource(R.string.repeat_until_opened)
+                    rule.remindsUntilOpened -> stringResource(R.string.repeat_remind)
+                    else -> pluralStringResource(R.plurals.rules_detail_repeat, rule.repeatCount, rule.repeatCount)
                 },
             )
         }

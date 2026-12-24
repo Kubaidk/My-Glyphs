@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -48,7 +49,7 @@ class NotificationHandlerTest {
         override suspend fun awaitScreenOn() = screenOn.await()
     }
     private val handler = NotificationHandler(
-        rules, animations, renderer, settings, { look.await() }, phoneUse, { glyphsOn }, clock, ownPackage = "me", cooldownMs = 5_000,
+        rules, animations, renderer, settings, { look.await() }, phoneUse, { glyphsOn }, { delay(it) }, clock, ownPackage = "me", cooldownMs = 5_000,
     )
 
     private val call = NotificationInfo(
@@ -146,6 +147,70 @@ class NotificationHandlerTest {
         screenOn.complete(Unit)
         assertTrue(result.await() is HandleResult.Played)
         assertTrue(renderer.renderedFrameCount < 100)
+    }
+
+    private suspend fun reminderRule() = ruleFor("chat", frames = 2, repeat = NotificationRule.REMIND_UNTIL_OPENED)
+
+    private fun TestScope.advanceMinutes(minutes: Int) {
+        advanceTimeBy(minutes * 60_000L)
+        runCurrent()
+    }
+
+    @Test
+    fun `reminder plays again every ten minutes until the screen turns on`() = runTest {
+        val rule = reminderRule()
+        val result = ring(info())
+        assertEquals(2, renderer.renderedFrameCount)
+        advanceMinutes(11)
+        assertEquals(4, renderer.renderedFrameCount)
+        advanceMinutes(10)
+        assertEquals(6, renderer.renderedFrameCount)
+
+        screenOn.complete(Unit)
+        assertEquals(HandleResult.Looped(rule.id, RingEnd.LOOKED_AT), result.await())
+        advanceMinutes(30)
+        assertEquals(6, renderer.renderedFrameCount)
+    }
+
+    @Test
+    fun `reminders end when the notification is removed or the rule is switched off`() = runTest {
+        val rule = reminderRule()
+        val removed = ring(info())
+        handler.onRemoved("key")
+        assertEquals(HandleResult.Looped(rule.id, RingEnd.REMOVED), removed.await())
+
+        val switchedOff = ring(info())
+        rules.setEnabled(rule.id, false)
+        val before = renderer.renderedFrameCount
+        advanceMinutes(11)
+        assertEquals(HandleResult.Looped(rule.id, RingEnd.REPLACED), switchedOff.await())
+        assertEquals(before, renderer.renderedFrameCount)
+    }
+
+    @Test
+    fun `a newer message takes over the reminders of its rule`() = runTest {
+        val rule = reminderRule()
+        val first = ring(info())
+        now = now.plusSeconds(60)
+        val second = ring(info().copy(key = "second"))
+        assertEquals(HandleResult.Looped(rule.id, RingEnd.REPLACED), first.await())
+        advanceMinutes(11)
+        assertEquals("only one series of reminders", 6, renderer.renderedFrameCount)
+        handler.onRemoved("second")
+        second.await()
+    }
+
+    @Test
+    fun `reminders pause in quiet hours and give up after eight hours`() = runTest {
+        val rule = rules.save(reminderRule().copy(quietStartMinute = 22 * 60, quietEndMinute = 7 * 60))
+        val result = ring(info())
+        now = now.plusSeconds(11 * 3600) // 23:00
+        advanceMinutes(11)
+        assertEquals("quiet", 2, renderer.renderedFrameCount)
+        now = now.plusSeconds(10 * 3600) // 9:00
+        advanceMinutes(10)
+        assertEquals("plays again", 4, renderer.renderedFrameCount)
+        assertEquals(HandleResult.Looped(rule.id, RingEnd.TIMEOUT), result.await())
     }
 
     @Test

@@ -27,7 +27,8 @@ class NotificationRuleTest {
     fun `repeat count and priority are bounded`() {
         assertTrue(rule().copy(repeatCount = 0).repeatsUntilOpened)
         assertFalse(rule().repeatsUntilOpened)
-        invalid { rule().copy(repeatCount = -1) }
+        assertTrue(rule().copy(repeatCount = -1).remindsUntilOpened)
+        invalid { rule().copy(repeatCount = -2) }
         invalid { rule().copy(repeatCount = NotificationRule.MAX_REPEAT + 1) }
         invalid { rule().copy(priority = NotificationRule.MAX_PRIORITY + 1) }
     }

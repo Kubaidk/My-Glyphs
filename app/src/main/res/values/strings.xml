@@ -194,7 +194,7 @@
     <string name="reactions_repeated">%1$s (%2$d×)</string>
     <string name="reaction_played">Played</string>
     <string name="reaction_loop_removed">Played until the notification was gone</string>
-    <string name="reaction_loop_timeout">Played for the full 30 minutes</string>
+    <string name="reaction_loop_timeout">Played until the time limit</string>
     <string name="reaction_call_answered">Played until the call was answered</string>
     <string name="reaction_call_ended">Played until the call ended</string>
     <string name="reaction_call_looked_at">Played until you looked at the phone</string>
@@ -229,6 +229,9 @@
     <string name="rule_edit_then">Then play</string>
     <string name="rule_edit_no_animations">No animations in the library</string>
     <string name="repeat_until_opened">Important: until I look</string>
+    <string name="repeat_remind">Remind me</string>
+    <string name="repeat_remind_hint">Plays once, then again about every 10 minutes until the screen turns on or the notification is gone. Android may delay it to save power. 8 hours at most.</string>
+    <string name="rule_edit_try">Try it on the matrix</string>
     <string name="repeat_once">Just once</string>
     <string name="repeat_several">Several times</string>
     <string name="repeat_once_hint">Plays the animation once and turns off.</string>

@@ -9,8 +9,10 @@ import io.github.kubaidk.myglyphs.core.data.RuleRepository
 import io.github.kubaidk.myglyphs.core.model.Animation
 import io.github.kubaidk.myglyphs.core.model.NotificationKind
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
+import io.github.kubaidk.myglyphs.glyph.api.GlyphRenderer
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,10 +27,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** How long a rule plays, as offered in the editor; stored as the rule's repeat count. */
 enum class RepeatMode(val defaultCount: Int) {
     UNTIL_OPENED(NotificationRule.REPEAT_UNTIL_OPENED),
+    REMIND(NotificationRule.REMIND_UNTIL_OPENED),
     ONCE(1),
     SEVERAL_TIMES(3),
 }
@@ -52,6 +56,7 @@ data class RuleForm(
     val repeatMode: RepeatMode
         get() = when (repeatCount) {
             NotificationRule.REPEAT_UNTIL_OPENED -> RepeatMode.UNTIL_OPENED
+            NotificationRule.REMIND_UNTIL_OPENED -> RepeatMode.REMIND
             1 -> RepeatMode.ONCE
             else -> RepeatMode.SEVERAL_TIMES
         }
@@ -88,6 +93,9 @@ data class RuleEditUiState(
         get() = !isLoading && form.packageName.isNotBlank() && animations.any { it.id == form.animationId }
 }
 
+/** State of the button that plays the rule's animation without waiting for a notification. */
+enum class TryState { IDLE, PLAYING, GLYPHS_OFF }
+
 sealed interface RuleEditEvent {
     data object Closed : RuleEditEvent
 }
@@ -96,9 +104,11 @@ sealed interface RuleEditEvent {
 class RuleEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val rules: RuleRepository,
-    animations: AnimationRepository,
+    private val animations: AnimationRepository,
     recent: RecentNotifications,
     private val appCatalog: AppCatalog,
+    private val renderer: GlyphRenderer,
+    private val glyphSwitch: GlyphSwitch,
 ) : ViewModel() {
 
     private val ruleId: String? = savedStateHandle[ARG_ID]
@@ -111,6 +121,9 @@ class RuleEditViewModel @Inject constructor(
      */
     val form: StateFlow<RuleForm> = _form.asStateFlow()
     private val loaded = MutableStateFlow(false)
+    private val _tryState = MutableStateFlow(TryState.IDLE)
+    val tryState: StateFlow<TryState> = _tryState.asStateFlow()
+    private var tryJob: Job? = null
     private val apps = MutableStateFlow<List<AppEntry>?>(null)
     private val _events = Channel<RuleEditEvent>(Channel.BUFFERED)
     val events: Flow<RuleEditEvent> = _events.receiveAsFlow()
@@ -192,12 +205,40 @@ class RuleEditViewModel @Inject constructor(
         kind = choice.kind,
     )
 
-    fun update(transform:(RuleForm) -> RuleForm) {
+    /** Plays the chosen animation the way the rule would; loops only for a moment. */
+    fun toggleTry() {
+        val previous = tryJob
+        if (previous?.isActive == true) {
+            previous.cancel() // turns the matrix off
+            return
+        }
+        val form = _form.value
+        tryJob = viewModelScope.launch {
+            previous?.join()
+            val animation = form.animationId?.let { animations.get(it) }?.animation ?: return@launch
+            if (glyphSwitch.isOn() == false) {
+                _tryState.value = TryState.GLYPHS_OFF
+                return@launch
+            }
+            _tryState.value = TryState.PLAYING
+            try {
+                if (form.kind == NotificationKind.CALL || form.repeatMode == RepeatMode.UNTIL_OPENED) {
+                    withTimeoutOrNull(TRY_LOOP_MS) { renderer.play(animation.copy(loop = true)) }
+                } else {
+                    renderer.play(repeated(animation, form.repeatCount).animation)
+                }
+            } finally {
+                _tryState.value = TryState.IDLE
+            }
+        }
+    }
+
+    fun update(transform: (RuleForm) -> RuleForm) {
         _form.update { current ->
             transform(current).let {
                 it.copy(
                     priority = it.priority.coerceIn(NotificationRule.MIN_PRIORITY, NotificationRule.MAX_PRIORITY),
-                    repeatCount = it.repeatCount.coerceIn(NotificationRule.REPEAT_UNTIL_OPENED, NotificationRule.MAX_REPEAT),
+                    repeatCount = it.repeatCount.coerceIn(NotificationRule.REMIND_UNTIL_OPENED, NotificationRule.MAX_REPEAT),
                 )
             }
         }
@@ -242,5 +283,6 @@ class RuleEditViewModel @Inject constructor(
 
     companion object {
         const val ARG_ID = "id"
+        const val TRY_LOOP_MS = 10_000L
     }
 }

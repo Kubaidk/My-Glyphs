@@ -48,6 +48,7 @@ fun AppIcon(packageName: String, modifier: Modifier = Modifier) {
 @StringRes
 fun RepeatMode.labelRes(): Int = when (this) {
     RepeatMode.UNTIL_OPENED -> R.string.repeat_until_opened
+    RepeatMode.REMIND -> R.string.repeat_remind
     RepeatMode.ONCE -> R.string.repeat_once
     RepeatMode.SEVERAL_TIMES -> R.string.repeat_several
 }

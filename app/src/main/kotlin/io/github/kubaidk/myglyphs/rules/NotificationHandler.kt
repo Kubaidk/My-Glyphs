@@ -7,6 +7,7 @@ import io.github.kubaidk.myglyphs.core.model.Animation
 import io.github.kubaidk.myglyphs.core.model.NotificationKind
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
 import io.github.kubaidk.myglyphs.glyph.api.GlyphRenderer
+import io.github.kubaidk.myglyphs.glyph.api.PlaybackState
 import java.time.Clock
 import java.time.LocalTime
 import kotlinx.coroutines.CompletableDeferred
@@ -24,7 +25,7 @@ sealed interface HandleResult {
     data class AnimationMissing(val ruleId: String) : HandleResult
     data class Played(val ruleId: String, val repeats: Int) : HandleResult
 
-    /** Looped until the user opened the phone or something else ended it. */
+    /** Looped, or kept reminding, until the user opened the phone or something else ended it. */
     data class Looped(val ruleId: String, val end: RingEnd) : HandleResult
     data class Rang(val ruleId: String, val end: RingEnd) : HandleResult
 }
@@ -73,6 +74,7 @@ class NotificationHandler(
     private val lookDetector: LookDetector,
     private val phoneUse: PhoneUse,
     private val glyphSwitch: GlyphSwitch,
+    private val reminderTimer: ReminderTimer,
     private val clock: Clock,
     private val ownPackage: String,
     private val cooldownMs: Long = DEFAULT_COOLDOWN_MS,
@@ -116,12 +118,19 @@ class NotificationHandler(
         }
 
         val saved = animations.get(rule.animationId) ?: return HandleResult.AnimationMissing(rule.id)
-        // With the screen on there would be no "opening the phone" to end the loop.
-        val loops = rule.repeatsUntilOpened && !phoneUse.isInUse
+        // With the screen on there would be no "opening the phone" to end the loop or reminders.
+        val inUse = phoneUse.isInUse
+        val loops = rule.repeatsUntilOpened && !inUse
+        val reminds = rule.remindsUntilOpened && !inUse
         val playback = repeated(saved.animation, rule.repeatCount)
         val current = Active(info.key, rule.id)
-        synchronized(lock) { active += current }
+        synchronized(lock) {
+            // One series of reminders per rule, however many messages are waiting.
+            if (reminds) active.filter { it.ruleId == rule.id }.forEach { it.end.complete(RingEnd.REPLACED) }
+            active += current
+        }
         try {
+            if (reminds) return HandleResult.Looped(rule.id, remind(rule, playback.animation, current.end))
             val end = playUntilEnd(
                 if (loops) saved.animation.copy(loop = true) else playback.animation,
                 current.end,
@@ -201,22 +210,43 @@ class NotificationHandler(
         result
     }
 
-    private suspend fun matchingRule(info: NotificationInfo): NotificationRule? {
-        val minuteOfDay = LocalTime.ofInstant(clock.instant(), clock.zone).let { it.hour * 60 + it.minute }
-        return RuleMatcher.match(rules.enabledFor(info.packageName), info, minuteOfDay)
+    /** Plays [animation] now and then every [REMINDER_INTERVAL_MS] until [end] is completed. */
+    private suspend fun remind(
+        rule: NotificationRule,
+        animation: Animation,
+        end: CompletableDeferred<RingEnd>,
+    ): RingEnd = coroutineScope {
+        val screen = launch {
+            phoneUse.awaitScreenOn()
+            end.complete(RingEnd.LOOKED_AT)
+        }
+        val reminders = launch {
+            renderer.play(animation)
+            repeat(MAX_REMINDERS) {
+                reminderTimer.await(REMINDER_INTERVAL_MS)
+                // The rule may have been switched off or deleted since.
+                val isActive = settings.observe().first().rulesEnabled && rules.get(rule.id)?.enabled == true
+                if (!isActive) {
+                    end.complete(RingEnd.REPLACED)
+                    return@launch
+                }
+                val skip = renderer.state.value is PlaybackState.Playing || // never interrupt anything else
+                    RuleMatcher.isQuiet(rule, minuteOfDay()) ||
+                    glyphSwitch.isOn() == false
+                if (!skip) renderer.play(animation)
+            }
+            end.complete(RingEnd.TIMEOUT)
+        }
+        val result = end.await()
+        screen.cancel()
+        reminders.cancelAndJoin()
+        result
     }
 
-    private class Playback(val animation: Animation, val repeats: Int)
+    private fun minuteOfDay(): Int = LocalTime.ofInstant(clock.instant(), clock.zone).let { it.hour * 60 + it.minute }
 
-    /**
-     * One non-looping animation with the frames repeated, instead of several play() calls:
-     * each finished play turns the matrix off, which would blink between the passes.
-     */
-    private fun repeated(animation: Animation, repeatCount: Int): Playback {
-        val repeats = repeatCount.coerceIn(1, maxOf(1, Animation.MAX_FRAMES / animation.frames.size))
-        val frames = List(repeats) { animation.frames }.flatten()
-        return Playback(Animation(frames, loop = false), repeats)
-    }
+    private suspend fun matchingRule(info: NotificationInfo): NotificationRule? =
+        RuleMatcher.match(rules.enabledFor(info.packageName), info, minuteOfDay())
 
     companion object {
         const val DEFAULT_COOLDOWN_MS = 5_000L
@@ -226,5 +256,11 @@ class NotificationHandler(
 
         /** The phone stays awake while playing, so a forgotten one must not lose its battery. */
         const val MAX_LOOP_MS = 30 * 60_000L
+
+        /** Android does not wake an idle phone much more often than this. */
+        const val REMINDER_INTERVAL_MS = 10 * 60_000L
+
+        /** About eight hours. */
+        const val MAX_REMINDERS = 48
     }
 }

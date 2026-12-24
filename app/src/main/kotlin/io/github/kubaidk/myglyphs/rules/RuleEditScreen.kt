@@ -72,6 +72,7 @@ import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
 fun RuleEditScreen(onClose: () -> Unit, viewModel: RuleEditViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
+    val tryState by viewModel.tryState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -81,6 +82,7 @@ fun RuleEditScreen(onClose: () -> Unit, viewModel: RuleEditViewModel = hiltViewM
     }
     RuleEditContent(
         state = state.copy(form = form),
+        tryState = tryState,
         onClose = onClose,
         onSave = viewModel::save,
         onDelete = viewModel::delete,
@@ -88,6 +90,7 @@ fun RuleEditScreen(onClose: () -> Unit, viewModel: RuleEditViewModel = hiltViewM
         onSelectApp = { viewModel.selectApp(it) },
         onSelectRecent = viewModel::selectRecent,
         onUpdate = viewModel::update,
+        onToggleTry = viewModel::toggleTry,
     )
 }
 
@@ -95,6 +98,7 @@ fun RuleEditScreen(onClose: () -> Unit, viewModel: RuleEditViewModel = hiltViewM
 @Composable
 private fun RuleEditContent(
     state: RuleEditUiState,
+    tryState: TryState,
     onClose: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -102,6 +106,7 @@ private fun RuleEditContent(
     onSelectApp: (packageName: String) -> Unit,
     onSelectRecent: (RecentChoice) -> Unit,
     onUpdate: ((RuleForm) -> RuleForm) -> Unit,
+    onToggleTry: () -> Unit,
 ) {
     var pickingApp by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -172,6 +177,7 @@ private fun RuleEditContent(
                     }
                     when (form.repeatMode) {
                         RepeatMode.UNTIL_OPENED -> Hint(stringResource(R.string.repeat_until_opened_hint))
+                        RepeatMode.REMIND -> Hint(stringResource(R.string.repeat_remind_hint))
                         RepeatMode.ONCE -> Hint(stringResource(R.string.repeat_once_hint))
                         RepeatMode.SEVERAL_TIMES -> {
                             Text(pluralStringResource(R.plurals.rule_edit_repeat, form.repeatCount, form.repeatCount))
@@ -184,6 +190,10 @@ private fun RuleEditContent(
                         }
                     }
                 }
+                OutlinedButton(onClick = onToggleTry, enabled = state.animations.any { it.id == form.animationId }) {
+                    Text(stringResource(if (tryState == TryState.PLAYING) R.string.demo_stop else R.string.rule_edit_try))
+                }
+                if (tryState == TryState.GLYPHS_OFF) Hint(stringResource(R.string.rules_glyphs_off_text))
             }
 
             AdvancedSection(form, onUpdate, onEditTime = { editingTime = it })
@@ -467,7 +477,9 @@ private fun RuleEditPreview() {
                 form = RuleForm(packageName = "chat", appLabel = "Chat", animationId = "a", quietHours = true),
                 animations = listOf(AnimationChoice("a", "Heartbeat", SampleAnimations.heartbeat())),
             ),
+            tryState = TryState.IDLE,
             onClose = {}, onSave = {}, onDelete = {}, onOpenAppPicker = {}, onSelectApp = {}, onSelectRecent = {}, onUpdate = {},
+            onToggleTry = {},
         )
     }
 }

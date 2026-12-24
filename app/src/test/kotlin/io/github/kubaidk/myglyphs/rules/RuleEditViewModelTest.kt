@@ -7,6 +7,7 @@ import io.github.kubaidk.myglyphs.core.model.Animation
 import io.github.kubaidk.myglyphs.core.model.Frame
 import io.github.kubaidk.myglyphs.core.model.NotificationKind
 import io.github.kubaidk.myglyphs.core.model.NotificationRule
+import io.github.kubaidk.myglyphs.glyph.fake.FakeGlyphRenderer
 import io.github.kubaidk.myglyphs.testing.FakeAnimationRepository
 import io.github.kubaidk.myglyphs.testing.FakeRuleRepository
 import io.github.kubaidk.myglyphs.testing.cancelAndJoinScope
@@ -36,6 +37,8 @@ class RuleEditViewModelTest {
     private val rules = FakeRuleRepository()
     private val animations = FakeAnimationRepository()
     private val recent = RecentNotifications()
+    private val renderer = FakeGlyphRenderer()
+    private var glyphsOn: Boolean? = null
 
     @Before
     fun setUp() {
@@ -51,7 +54,7 @@ class RuleEditViewModelTest {
     private val created = mutableListOf<RuleEditViewModel>()
 
     private fun viewModel(id: String? = null) =
-        RuleEditViewModel(SavedStateHandle(mapOf(RuleEditViewModel.ARG_ID to id)), rules, animations, recent, FakeAppCatalog())
+        RuleEditViewModel(SavedStateHandle(mapOf(RuleEditViewModel.ARG_ID to id)), rules, animations, recent, FakeAppCatalog(), renderer, { glyphsOn })
             .also { created += it }
 
     private suspend fun ReceiveTurbine<RuleEditUiState>.awaitState(predicate: (RuleEditUiState) -> Boolean): RuleEditUiState {
@@ -169,6 +172,36 @@ class RuleEditViewModelTest {
         RepeatMode.entries.forEach { assertEquals(it, form.withRepeatMode(it).repeatMode) }
         assertEquals(1, form.withRepeatMode(RepeatMode.ONCE).repeatCount)
         assertEquals(7, form.copy(repeatCount = 7).withRepeatMode(RepeatMode.SEVERAL_TIMES).repeatCount)
+    }
+
+    @Test
+    fun `try plays the animation, a second tap stops it`() = runTest {
+        val anim = animation()
+        val vm = viewModel()
+        vm.update { it.copy(animationId = anim.id) }
+        vm.tryState.test {
+            assertEquals(TryState.IDLE, awaitItem())
+            vm.toggleTry()
+            assertEquals(TryState.PLAYING, awaitItem())
+            vm.toggleTry()
+            assertEquals(TryState.IDLE, awaitItem())
+
+            vm.update { it.withRepeatMode(RepeatMode.ONCE) }
+            vm.toggleTry()
+            assertEquals(TryState.PLAYING, awaitItem())
+            assertEquals("ends by itself", TryState.IDLE, awaitItem())
+        }
+    }
+
+    @Test
+    fun `try says when Glyphs are off instead of playing`() = runTest {
+        val anim = animation()
+        glyphsOn = false
+        val vm = viewModel()
+        vm.update { it.copy(animationId = anim.id) }
+        vm.toggleTry()
+        assertEquals(TryState.GLYPHS_OFF, vm.tryState.value)
+        assertEquals(0, renderer.renderedFrameCount)
     }
 
     @Test
