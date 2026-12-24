@@ -4,6 +4,11 @@
     <!-- Reminders of unread notifications: wake up for the moment they play. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Timer: keeps counting with the screen off and announces the end. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Launcher apps for the rule's app picker (instead of QUERY_ALL_PACKAGES). -->
     <queries>
         <intent>
@@ -62,6 +67,15 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+        </service>
+
+        <service
+            android:name=".tools.TimerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started countdown timer shown on the LED matrix" />
         </service>
 
         <service

@@ -14,6 +14,8 @@ import io.github.kubaidk.myglyphs.rules.SystemGlyphSwitch
 import io.github.kubaidk.myglyphs.rules.SystemNotificationAccess
 import io.github.kubaidk.myglyphs.settings.BatteryOptimization
 import io.github.kubaidk.myglyphs.settings.SystemBatteryOptimization
+import io.github.kubaidk.myglyphs.tools.ServiceTimerLauncher
+import io.github.kubaidk.myglyphs.tools.TimerLauncher
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -30,6 +32,9 @@ abstract class AppModule {
 
     @Binds
     abstract fun bindAppCatalog(impl: PackageManagerAppCatalog): AppCatalog
+
+    @Binds
+    abstract fun bindTimerLauncher(impl: ServiceTimerLauncher): TimerLauncher
 
     @Binds
     abstract fun bindBatteryOptimization(impl: SystemBatteryOptimization): BatteryOptimization

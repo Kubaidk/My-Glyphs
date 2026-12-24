@@ -44,6 +44,7 @@ import io.github.kubaidk.myglyphs.rules.RulesScreen
 import io.github.kubaidk.myglyphs.settings.SettingsScreen
 import io.github.kubaidk.myglyphs.share.SharedContent
 import io.github.kubaidk.myglyphs.text.TextScreen
+import io.github.kubaidk.myglyphs.tools.ToolsScreen
 import io.github.kubaidk.myglyphs.video.VideoScreen
 import io.github.kubaidk.myglyphs.video.VideoViewModel
 
@@ -51,6 +52,7 @@ private object Routes {
     const val LIBRARY = "library"
     const val CREATE = "create"
     const val RULES = "rules"
+    const val TOOLS = "tools"
     const val SETTINGS = "settings"
     const val SDK_TEST = "sdk-test"
     const val GALLERY = "gallery"
@@ -67,11 +69,12 @@ private object Routes {
     fun editor(id: String?) = if (id == null) "editor" else "editor?${EditorViewModel.ARG_ID}=$id"
 }
 
-/** The four destinations of the bottom bar; everything else opens on top of them. */
+/** The five destinations of the bottom bar; everything else opens on top of them. */
 private enum class TopLevel(val route: String, @StringRes val label: Int, @DrawableRes val icon: Int) {
     LIBRARY(Routes.LIBRARY, R.string.nav_library, R.drawable.ic_nav_library),
     CREATE(Routes.CREATE, R.string.nav_create, R.drawable.ic_nav_create),
     RULES(Routes.RULES, R.string.nav_rules, R.drawable.ic_nav_rules),
+    TOOLS(Routes.TOOLS, R.string.nav_tools, R.drawable.ic_timer),
     SETTINGS(Routes.SETTINGS, R.string.nav_settings, R.drawable.ic_nav_settings),
 }
 
@@ -119,6 +122,7 @@ fun MyGlyphsNavHost(shared: SharedContent? = null) {
             composable(Routes.RULES, deepLinks = listOf(navDeepLink { uriPattern = DeepLinks.RULES })) {
                 RulesScreen(onOpenRule = { id -> navController.navigate(Routes.ruleEdit(id)) })
             }
+            composable(Routes.TOOLS) { ToolsScreen() }
             composable(Routes.SETTINGS) {
                 SettingsScreen(onOpenSdkTest = { navController.navigate(Routes.SDK_TEST) })
             }

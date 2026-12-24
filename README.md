@@ -26,6 +26,7 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
   heart, …) to try on the matrix and add to the library.
 - **Scrolling text**: type a message and it moves across the matrix, including accented letters.
 - **Battery level** on the matrix when you connect a charger (off by default).
+- **Timer** from 5 seconds to an hour: a ring that empties, then flashes and sounds.
 - **Pixel editor** for the 13×13 matrix: four brightness levels and an eraser, lines by
   dragging, frame timeline (add, duplicate, delete, reorder), per-frame duration, onion skin,
   undo/redo and a live preview on the matrix while you draw.
@@ -59,6 +60,7 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
 | Ready-made glyphs                      | unit tests only   | not yet      |
 | Scrolling text                         | unit tests only   | not yet      |
 | Battery level when charging            | unit tests only   | not yet      |
+| Timer                                  | unit tests only   | not yet      |
 | Pixel editor                           | ✓                 | ✓            |
 | Video → animation                      | ✓                 | ✓            |
 | GIF → animation                        | unit tests only   | ✓            |

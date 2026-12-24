@@ -9,6 +9,7 @@
     <string name="nav_library">Library</string>
     <string name="nav_create">Create</string>
     <string name="nav_rules">Notifications</string>
+    <string name="nav_tools">Tools</string>
     <string name="nav_settings">Settings</string>
 
     <!-- Create -->
@@ -24,6 +25,20 @@
     <string name="create_video_text">Trim, crop and convert any video</string>
     <string name="create_gif_title">From a GIF</string>
     <string name="create_gif_text">Keeps the timing of its frames; small pixel art works best</string>
+
+    <!-- Tools -->
+    <string name="tools_subtitle">Timer on the matrix.</string>
+    <string name="timer_title">Timer</string>
+    <string name="timer_minutes">Minutes</string>
+    <string name="timer_seconds">Seconds</string>
+    <string name="timer_preset_seconds">%1$d s</string>
+    <string name="timer_preset">%1$d min</string>
+    <string name="timer_remaining">%1$d:%2$02d</string>
+    <string name="timer_start">Start</string>
+    <string name="timer_finished">Time is up</string>
+    <string name="timer_hint">Lay the phone face down and watch the ring empty. At the end the matrix flashes and a notification sounds. Other notifications may cover the timer for a while; it keeps counting.</string>
+    <string name="timer_channel_running">Running timer</string>
+    <string name="timer_channel_finished">Timer finished</string>
 
     <!-- Text -->
     <string name="text_title">Text</string>
