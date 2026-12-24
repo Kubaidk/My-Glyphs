@@ -27,6 +27,8 @@ import org.junit.Before
 import org.junit.Test
 
 class FakeAppCatalog : AppCatalog {
+    override fun musicPlayers() = setOf("player")
+
     override fun launcherApps() = listOf(AppEntry("chat", "Chat"), AppEntry("mail", "Mail"))
     override fun label(packageName: String) = launcherApps().find { it.packageName == packageName }?.label ?: packageName
 }

@@ -36,6 +36,7 @@ import io.github.kubaidk.myglyphs.R
 import io.github.kubaidk.myglyphs.core.data.TimerGlyph
 import io.github.kubaidk.myglyphs.core.model.ClockGlyph
 import io.github.kubaidk.myglyphs.core.model.Frame
+import io.github.kubaidk.myglyphs.music.MusicCard
 import io.github.kubaidk.myglyphs.ui.Hint
 import io.github.kubaidk.myglyphs.ui.MatrixPreview
 import io.github.kubaidk.myglyphs.ui.SectionCard
@@ -45,7 +46,7 @@ import io.github.kubaidk.myglyphs.ui.theme.MyGlyphsTheme
 import io.github.kubaidk.myglyphs.volume.VolumeCard
 import kotlin.math.roundToInt
 
-/** Bottom-bar tab with useful things for the matrix: a timer, volume and a clock. */
+/** Bottom-bar tab with useful things for the matrix: a timer, music, volume and a clock. */
 @Composable
 fun ToolsScreen(onOpenEditor: (animationId: String) -> Unit, viewModel: ToolsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -60,6 +61,7 @@ fun ToolsScreen(onOpenEditor: (animationId: String) -> Unit, viewModel: ToolsVie
         onCancel = viewModel::cancel,
         onOpenGlyphSettings = { openGlyphSettings(context) },
         moreCards = {
+            MusicCard()
             VolumeCard(onOpenEditor)
         },
     )

@@ -32,6 +32,7 @@ class SettingsRepositoryTest {
         repo.setDefaultVideoFps(15)
         repo.setRulesEnabled(false)
         repo.setChargingAnimation(true)
+        repo.setMusicApps(emptySet())
         repo.setVolumeIndicator(true)
         repo.setVolumeLook(VolumeStyle.CUSTOM, "id")
 
@@ -40,6 +41,7 @@ class SettingsRepositoryTest {
         assertEquals(15, settings.defaultVideoFps)
         assertFalse(settings.rulesEnabled)
         assertTrue(settings.chargingAnimation)
+        assertEquals(emptySet<String>(), settings.musicApps) // not the same as never chosen
         assertTrue(settings.volumeIndicator)
         assertEquals(VolumeStyle.CUSTOM to "id", settings.volumeStyle to settings.volumeAnimationId)
     }

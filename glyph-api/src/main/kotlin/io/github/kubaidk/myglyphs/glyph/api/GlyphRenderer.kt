@@ -15,6 +15,12 @@ interface GlyphRenderer {
      */
     suspend fun play(animation: Animation)
 
+    /**
+     * Like [play], for pictures that are not known in advance: [nextFrame] is asked for each
+     * frame when it is due.
+     */
+    suspend fun playLive(nextFrame: () -> Frame)
+
     /** Stops the current playback, if any, and turns the matrix off. */
     fun stop()
 

@@ -71,7 +71,16 @@ abstract class FrameLoopRenderer(
         _state.value = PlaybackState.Error(message)
     }
 
-    override suspend fun play(animation: Animation) {
+    override suspend fun play(animation: Animation) = playFrames(
+        sequence {
+            do yieldAll(animation.frames.withIndex()) while (animation.loop)
+        },
+    )
+
+    override suspend fun playLive(nextFrame: () -> Frame) =
+        playFrames(generateSequence(nextFrame).map { IndexedValue(0, it) })
+
+    private suspend fun playFrames(frames: Sequence<IndexedValue<Frame>>) {
         // Every play()/stop() starts a new generation. A play only runs if nothing newer
         // happened while it waited for the previous animation to clean up.
         val myGeneration = synchronized(lock) {
@@ -83,7 +92,7 @@ abstract class FrameLoopRenderer(
         // frames at the same time.
         playMutex.withLock {
             coroutineScope {
-                val job = launch(start = CoroutineStart.LAZY) { runLoop(animation, myGeneration) }
+                val job = launch(start = CoroutineStart.LAZY) { runLoop(frames, myGeneration) }
                 val isCurrent = synchronized(lock) {
                     (generation == myGeneration).also { if (it) currentJob = job }
                 }
@@ -113,30 +122,28 @@ abstract class FrameLoopRenderer(
         }
     }
 
-    private suspend fun runLoop(animation: Animation, myGeneration: Long) {
+    private suspend fun runLoop(frames: Sequence<IndexedValue<Frame>>, myGeneration: Long) {
         val timing = TimingCollector()
         _stats.value = RenderStats()
         var nextFrameAt = nanoClock()
         try {
-            do {
-                animation.frames.forEachIndexed { index, frame ->
-                    val renderStart = nanoClock()
-                    renderFrame(scaled(frame, brightnessPercent))
-                    _stats.value = timing.record(renderStart, nanoClock())
-                    _state.value = PlaybackState.Playing(frame, index)
+            for ((index, frame) in frames) {
+                val renderStart = nanoClock()
+                renderFrame(scaled(frame, brightnessPercent))
+                _stats.value = timing.record(renderStart, nanoClock())
+                _state.value = PlaybackState.Playing(frame, index)
 
-                    // Schedule against the clock, so the time spent in renderFrame does not
-                    // stretch every frame. If we are late, don't burst to catch up.
-                    nextFrameAt += frame.durationMs * NANOS_PER_MS
-                    val waitNanos = nextFrameAt - nanoClock()
-                    if (waitNanos > 0) {
-                        delay((waitNanos + NANOS_PER_MS - 1) / NANOS_PER_MS)
-                    } else {
-                        nextFrameAt = nanoClock()
-                        yield() // keeps stop() working even when frames are sent back-to-back
-                    }
+                // Schedule against the clock, so the time spent in renderFrame does not
+                // stretch every frame. If we are late, don't burst to catch up.
+                nextFrameAt += frame.durationMs * NANOS_PER_MS
+                val waitNanos = nextFrameAt - nanoClock()
+                if (waitNanos > 0) {
+                    delay((waitNanos + NANOS_PER_MS - 1) / NANOS_PER_MS)
+                } else {
+                    nextFrameAt = nanoClock()
+                    yield() // keeps stop() working even when frames are sent back-to-back
                 }
-            } while (animation.loop)
+            }
             finish(PlaybackState.Idle)
         } catch (e: CancellationException) {
             // Replaced by a newer play(): keep the last frame on, the next animation overwrites

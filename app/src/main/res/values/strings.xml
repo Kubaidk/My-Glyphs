@@ -27,7 +27,7 @@
     <string name="create_gif_text">Keeps the timing of its frames; small pixel art works best</string>
 
     <!-- Tools -->
-    <string name="tools_subtitle">Timer, volume and clock on the matrix.</string>
+    <string name="tools_subtitle">Timer, music, volume and clock on the matrix.</string>
     <string name="timer_title">Timer</string>
     <string name="timer_minutes">Minutes</string>
     <string name="timer_seconds">Seconds</string>
@@ -39,6 +39,21 @@
     <string name="timer_hint">Lay the phone face down and watch the ring empty. At the end the matrix flashes and a notification sounds. Other notifications may cover the timer for a while; it keeps counting.</string>
     <string name="timer_channel_running">Running timer</string>
     <string name="timer_channel_finished">Timer finished</string>
+    <string name="music_title">Music</string>
+    <string name="music_style_bars">Bars</string>
+    <string name="music_style_pulse">Pulse</string>
+    <string name="music_running">Music on the matrix</string>
+    <string name="music_running_text">When a music app plays and the phone lies face down</string>
+    <string name="music_turn_on">Turn on</string>
+    <string name="music_turn_off">Turn off</string>
+    <string name="music_waiting">On. Play music and lay the phone face down.</string>
+    <string name="music_apps">Music apps</string>
+    <string name="music_apps_none">None chosen</string>
+    <string name="music_apps_done">Done</string>
+    <string name="music_no_access">To know which app is playing, the app needs notification access. Allow it in the Notifications tab, then turn this on again.</string>
+    <string name="music_hint">Lights up when one of these apps plays and the phone lies face down. Notifications go first. Android asks for the microphone permission, but the app only reads the sound being played and saves nothing. Turn it on again after restarting the phone.</string>
+    <string name="music_denied">Android gives apps the played sound only with the microphone permission. Allow it in the app\'s permissions in the phone settings.</string>
+    <string name="music_failed">The phone does not let the app read the played sound right now.</string>
     <string name="volume_title">Volume</string>
     <string name="volume_enabled">Show volume changes</string>
     <string name="volume_system_on">The phone\'s own volume indicator is on too. Turn it off once in the Glyph settings, so that only this one shows.</string>

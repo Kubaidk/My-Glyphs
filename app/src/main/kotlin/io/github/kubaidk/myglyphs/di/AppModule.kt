@@ -12,6 +12,12 @@ import io.github.kubaidk.myglyphs.rules.NotificationAccess
 import io.github.kubaidk.myglyphs.rules.PackageManagerAppCatalog
 import io.github.kubaidk.myglyphs.rules.SystemGlyphSwitch
 import io.github.kubaidk.myglyphs.rules.SystemNotificationAccess
+import io.github.kubaidk.myglyphs.music.AudioCapture
+import io.github.kubaidk.myglyphs.music.FaceDownWithMusic
+import io.github.kubaidk.myglyphs.music.MusicCondition
+import io.github.kubaidk.myglyphs.music.MusicLauncher
+import io.github.kubaidk.myglyphs.music.ServiceMusicLauncher
+import io.github.kubaidk.myglyphs.music.VisualizerCapture
 import io.github.kubaidk.myglyphs.settings.BatteryOptimization
 import io.github.kubaidk.myglyphs.settings.SystemBatteryOptimization
 import io.github.kubaidk.myglyphs.tools.ServiceTimerLauncher
@@ -40,6 +46,9 @@ abstract class AppModule {
     abstract fun bindAppCatalog(impl: PackageManagerAppCatalog): AppCatalog
 
     @Binds
+    abstract fun bindMusicLauncher(impl: ServiceMusicLauncher): MusicLauncher
+
+    @Binds
     abstract fun bindVolumePictures(impl: ChosenVolumePictures): VolumePictures
 
     @Binds
@@ -47,6 +56,12 @@ abstract class AppModule {
 
     @Binds
     abstract fun bindMediaVolume(impl: SystemMediaVolume): MediaVolume
+
+    @Binds
+    abstract fun bindMusicCondition(impl: FaceDownWithMusic): MusicCondition
+
+    @Binds
+    abstract fun bindAudioCapture(impl: VisualizerCapture.Factory): AudioCapture.Factory
 
     @Binds
     abstract fun bindTimerLauncher(impl: ServiceTimerLauncher): TimerLauncher

@@ -20,6 +20,8 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
 
     override suspend fun setChargingAnimation(enabled: Boolean) = settings.update { it.copy(chargingAnimation = enabled) }
 
+    override suspend fun setMusicApps(packageNames: Set<String>) = settings.update { it.copy(musicApps = packageNames) }
+
     override suspend fun setVolumeIndicator(enabled: Boolean) = settings.update { it.copy(volumeIndicator = enabled) }
 
     override suspend fun setVolumeLook(style: VolumeStyle, animationId: String?) =

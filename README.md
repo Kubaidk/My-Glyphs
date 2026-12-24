@@ -27,6 +27,9 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
 - **Scrolling text**: type a message and it moves across the matrix, including accented letters.
 - **Battery level** on the matrix when you connect a charger (off by default).
 - **Timer** from 5 seconds to an hour: a ring that empties, then flashes and sounds.
+- **Music**: bars or a pulse that move with the music while the phone lies face down, only for
+  the music apps you choose. Android requires the microphone permission and notification access
+  for this; nothing is recorded or stored.
 - **Volume indicator** in four looks, or made from any animation in the library.
 - **Clock** as an always-on Glyph Toy, chosen in the phone's Glyph settings.
 - **Pixel editor** for the 13×13 matrix: four brightness levels and an eraser, lines by
@@ -63,6 +66,7 @@ data with [`tools/render_gifs.py`](tools/render_gifs.py), not filmed from the ph
 | Scrolling text                         | unit tests only   | not yet      |
 | Battery level when charging            | unit tests only   | not yet      |
 | Timer                                  | unit tests only   | not yet      |
+| Music visualizer                       | unit tests only   | not yet      |
 | Volume indicator                       | unit tests only   | not yet      |
 | Clock (Glyph Toy)                      | not available     | not yet      |
 | Pixel editor                           | ✓                 | ✓            |

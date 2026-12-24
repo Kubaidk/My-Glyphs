@@ -110,8 +110,15 @@ class NothingGlyphRenderer(context: Context) : FrameLoopRenderer() {
         connection.value = Connection.Disconnected
     }
 
-    override suspend fun play(animation: Animation) = keepingCpuAwake(animation) {
-        connectAndPlay(animation)
+    override suspend fun play(animation: Animation) {
+        val playbackMs = if (animation.loop) MAX_AWAKE_MS else animation.frames.sumOf { it.durationMs }
+        keepingCpuAwake(playbackMs) {
+            connected("${animation.frames.size} frame(s), loop=${animation.loop}") { super.play(animation) }
+        }
+    }
+
+    override suspend fun playLive(nextFrame: () -> Frame) = keepingCpuAwake(MAX_AWAKE_MS) {
+        connected("live") { super.playLive(nextFrame) }
     }
 
     /**
@@ -119,8 +126,7 @@ class NothingGlyphRenderer(context: Context) : FrameLoopRenderer() {
      * timeout keeps an endless loop from draining the battery; it then runs only while
      * something else keeps the phone awake.
      */
-    private suspend fun keepingCpuAwake(animation: Animation, block: suspend () -> Unit) {
-        val playbackMs = if (animation.loop) MAX_AWAKE_MS else animation.frames.sumOf { it.durationMs }
+    private suspend fun keepingCpuAwake(playbackMs: Long, block: suspend () -> Unit) {
         val wakeLock = appContext.getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MyGlyphs:playback")
         wakeLock.acquire(CONNECT_TIMEOUT_MS + playbackMs.coerceAtMost(MAX_AWAKE_MS))
@@ -131,15 +137,15 @@ class NothingGlyphRenderer(context: Context) : FrameLoopRenderer() {
         }
     }
 
-    private suspend fun connectAndPlay(animation: Animation) {
+    private suspend fun connected(what: String, play: suspend () -> Unit) {
         if (!awaitConnection()) {
             Log.w(TAG, "play skipped, not connected: ${connection.value}")
             return
         }
-        Log.d(TAG, "play ${animation.frames.size} frame(s), loop=${animation.loop}, mode=$mode")
+        Log.d(TAG, "play $what, mode=$mode")
         withContext(sdkDispatcher) {
             bitmapCache.clear()
-            super@NothingGlyphRenderer.play(animation)
+            play()
         }
     }
 
