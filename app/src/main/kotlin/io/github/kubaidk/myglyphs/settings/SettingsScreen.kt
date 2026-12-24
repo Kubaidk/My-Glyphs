@@ -62,6 +62,7 @@ fun SettingsScreen(onOpenSdkTest: () -> Unit, viewModel: SettingsViewModel = hil
         onBrightness = viewModel::setBrightness,
         onDefaultFps = viewModel::setDefaultVideoFps,
         onRulesEnabled = viewModel::setRulesEnabled,
+        onChargingAnimation = viewModel::setChargingAnimation,
         onOpenBatterySettings = { openBatterySettings(context) },
     )
 }
@@ -75,6 +76,7 @@ private fun SettingsContent(
     onBrightness: (Int) -> Unit,
     onDefaultFps: (Int) -> Unit,
     onRulesEnabled: (Boolean) -> Unit,
+    onChargingAnimation: (Boolean) -> Unit,
     onOpenBatterySettings: () -> Unit,
 ) {
     if (state.isLoading) {
@@ -106,6 +108,12 @@ private fun SettingsContent(
                 steps = (100 - AppSettings.MIN_BRIGHTNESS) / 10 - 1,
             )
             Hint(stringResource(R.string.settings_brightness_hint))
+            SwitchRow(
+                stringResource(R.string.settings_charging),
+                settings.chargingAnimation,
+                onChargingAnimation,
+                hint = stringResource(R.string.settings_charging_hint),
+            )
         }
 
         SectionCard(stringResource(R.string.settings_video)) {
@@ -170,7 +178,8 @@ private fun SettingsPreview() {
         SettingsContent(
             state = SettingsUiState(isLoading = false, batteryUnrestricted = false),
             version = "0.1",
-            onOpenSdkTest = {}, onBrightness = {}, onDefaultFps = {}, onRulesEnabled = {}, onOpenBatterySettings = {},
+            onOpenSdkTest = {}, onBrightness = {}, onDefaultFps = {}, onRulesEnabled = {}, onChargingAnimation = {},
+            onOpenBatterySettings = {},
         )
     }
 }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -30,11 +31,13 @@ class SettingsRepositoryTest {
         repo.setBrightnessPercent(3)
         repo.setDefaultVideoFps(15)
         repo.setRulesEnabled(false)
+        repo.setChargingAnimation(true)
 
         val settings = repo.observe().first()
         assertEquals(AppSettings.MIN_BRIGHTNESS, settings.brightnessPercent)
         assertEquals(15, settings.defaultVideoFps)
         assertFalse(settings.rulesEnabled)
+        assertTrue(settings.chargingAnimation)
     }
 
     @Test

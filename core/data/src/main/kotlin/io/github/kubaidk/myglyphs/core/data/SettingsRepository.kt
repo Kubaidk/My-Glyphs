@@ -17,6 +17,8 @@ data class AppSettings(
     val defaultVideoFps: Int = DEFAULT_VIDEO_FPS,
     /** Master switch for all notification rules. */
     val rulesEnabled: Boolean = true,
+    /** Battery level on the matrix when a charger is connected. */
+    val chargingAnimation: Boolean = false,
 ) {
     companion object {
         const val MIN_BRIGHTNESS = 10
@@ -33,6 +35,8 @@ interface SettingsRepository {
     suspend fun setDefaultVideoFps(fps: Int)
 
     suspend fun setRulesEnabled(enabled: Boolean)
+
+    suspend fun setChargingAnimation(enabled: Boolean)
 }
 
 internal class DataStoreSettingsRepository(
@@ -46,6 +50,7 @@ internal class DataStoreSettingsRepository(
                 .coerceIn(AppSettings.MIN_BRIGHTNESS, 100),
             defaultVideoFps = prefs[VIDEO_FPS] ?: defaults.defaultVideoFps,
             rulesEnabled = prefs[RULES_ENABLED] ?: defaults.rulesEnabled,
+            chargingAnimation = prefs[CHARGING_ANIMATION] ?: defaults.chargingAnimation,
         )
     }.distinctUntilChanged()
 
@@ -62,9 +67,14 @@ internal class DataStoreSettingsRepository(
         store.edit { it[RULES_ENABLED] = enabled }
     }
 
+    override suspend fun setChargingAnimation(enabled: Boolean) {
+        store.edit { it[CHARGING_ANIMATION] = enabled }
+    }
+
     private companion object {
         val BRIGHTNESS = intPreferencesKey("brightness_percent")
         val VIDEO_FPS = intPreferencesKey("default_video_fps")
         val RULES_ENABLED = booleanPreferencesKey("rules_enabled")
+        val CHARGING_ANIMATION = booleanPreferencesKey("charging_animation")
     }
 }

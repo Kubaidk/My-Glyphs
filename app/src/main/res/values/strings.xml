@@ -279,6 +279,8 @@
     <string name="settings_matrix">Glyph Matrix</string>
     <string name="settings_brightness">Brightness: %1$d %%</string>
     <string name="settings_brightness_hint">Applies to everything this app shows on the matrix.</string>
+    <string name="settings_charging">Battery level when charging</string>
+    <string name="settings_charging_hint">Shows the percentage for a few seconds after you connect a charger. Works reliably only with notification access, which keeps the app running. If the phone shows its own charging Glyph, turn that off in the phone\'s Glyph settings.</string>
     <string name="settings_video">Video</string>
     <string name="settings_default_fps">Default frame rate for new conversions</string>
     <string name="settings_notifications">Notifications</string>

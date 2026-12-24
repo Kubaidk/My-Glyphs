@@ -55,4 +55,8 @@ class SettingsViewModel @Inject constructor(
     fun setRulesEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.setRulesEnabled(enabled) }
     }
+
+    fun setChargingAnimation(enabled: Boolean) {
+        viewModelScope.launch { repository.setChargingAnimation(enabled) }
+    }
 }

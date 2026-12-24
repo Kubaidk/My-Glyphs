@@ -16,4 +16,6 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
     override suspend fun setDefaultVideoFps(fps: Int) = settings.update { it.copy(defaultVideoFps = fps) }
 
     override suspend fun setRulesEnabled(enabled: Boolean) = settings.update { it.copy(rulesEnabled = enabled) }
+
+    override suspend fun setChargingAnimation(enabled: Boolean) = settings.update { it.copy(chargingAnimation = enabled) }
 }

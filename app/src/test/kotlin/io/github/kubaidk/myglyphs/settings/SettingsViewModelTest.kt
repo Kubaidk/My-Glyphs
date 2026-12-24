@@ -44,10 +44,12 @@ class SettingsViewModelTest {
         vm.setBrightness(40)
         vm.setDefaultVideoFps(20)
         vm.setRulesEnabled(false)
+        vm.setChargingAnimation(true)
         val settings = repository.settings.value
         assertEquals(40, settings.brightnessPercent)
         assertEquals(20, settings.defaultVideoFps)
         assertFalse(settings.rulesEnabled)
+        assertEquals(true, settings.chargingAnimation)
     }
 
     @Test
